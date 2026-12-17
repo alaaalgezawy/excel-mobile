@@ -1,0 +1,1916 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#27837c" />
+<script>
+(function(){
+  try{
+    var savedTheme=localStorage.getItem("ksl-mwbyl-theme-v1");
+    if(savedTheme!=="light" && savedTheme!=="dark"){
+      savedTheme=(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+    }
+    document.documentElement.dataset.theme=savedTheme;
+  }catch(e){ document.documentElement.dataset.theme="light"; }
+})();
+</script>
+<link rel="icon" href="data:," />
+<title>جدول البيانات + آلة حاسبة</title>
+<style>
+  /* ===== Design tokens (tweakcn-style) =====
+     Palette: computed teal/amber, verified with chroma.js + Leonardo (see palette.json).
+     Spacing/radius/shadow values: Open Props scale, inlined (offline, no requests). */
+  :root{
+    --font-sans:"Cairo","Tajawal",Tahoma,Arial,sans-serif;
+    --font-mono:"Roboto Mono",ui-monospace,monospace;
+    --op-size-1:.25rem; --op-size-2:.5rem; --op-size-3:1rem; --op-size-4:1.25rem; --op-size-5:1.5rem;
+    --radius-sm:5px;            /* Open Props --radius-2 */
+    --radius-md:.625rem;        /* shadcn-style component radius */
+    --radius-lg:1rem;           /* Open Props --radius-3 */
+    --radius-round:1e5px;       /* Open Props --radius-round */
+    --ring:0 0 0 2px var(--panel), 0 0 0 4px var(--primary);
+  }
+  :root, :root[data-theme="light"]{
+    --brand:#0f766e; --primary:#27837c; --primary-fill:#27837c; --primary-ink:#0f766e;
+    --primary-soft:#e6f4f1; --on-primary:#ffffff;
+    --accent:#f59e0b; --accent-soft:#fef3c7; --warning:#fbbf24; --warning-ink:#451a03;
+    --header-bg:#27837c; --header-ink:#ffffff;
+    --green:var(--primary-fill); --green-dark:var(--primary-ink); --green-soft:var(--primary-soft);
+    --ink:#0f172a; --muted:#475569; --line:#cbd5e1; --line-soft:#e2e8f0;
+    --bg:#f8fafc; --panel:#ffffff; --head:#eef6f5; --sel:#ccfbf1; --sel-border:#27837c;
+    --btn:#ffffff; --btn-border:#cbd5e1; --danger:#b3261e;
+    --shadow:0 3px 5px -2px rgba(15,118,110,.18),0 7px 14px -5px rgba(15,118,110,.22);
+    color-scheme:light;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --primary:#3c8f89; --primary-fill:#0f766e; --primary-ink:#5eead4;
+      --primary-soft:#102a33; --accent-soft:#3a2a08;
+      --header-bg:#0f2f35; --header-ink:#ecfeff;
+      --ink:#e2e8f0; --muted:#94a3b8; --line:#334155; --line-soft:#1e293b;
+      --bg:#0b1220; --panel:#0f1a2b; --head:#122033; --sel:#123b3a; --sel-border:#3c8f89;
+      --btn:#122033; --btn-border:#334155; --danger:#ff8a80;
+      --shadow:0 3px 5px -2px rgba(0,0,0,.45),0 7px 14px -5px rgba(0,0,0,.5);
+      color-scheme:dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --primary:#3c8f89; --primary-fill:#0f766e; --primary-ink:#5eead4;
+    --primary-soft:#102a33; --accent-soft:#3a2a08;
+    --header-bg:#0f2f35; --header-ink:#ecfeff;
+    --ink:#e2e8f0; --muted:#94a3b8; --line:#334155; --line-soft:#1e293b;
+    --bg:#0b1220; --panel:#0f1a2b; --head:#122033; --sel:#123b3a; --sel-border:#3c8f89;
+    --btn:#122033; --btn-border:#334155; --danger:#ff8a80;
+    --shadow:0 3px 5px -2px rgba(0,0,0,.45),0 7px 14px -5px rgba(0,0,0,.5);
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:var(--font-sans);
+    display:flex; flex-direction:column; overflow:hidden;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  button,select,input{font-family:inherit; color:inherit;}
+  button{min-height:40px; min-width:40px;}
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    background:var(--header-bg); color:var(--header-ink); padding:7px 10px;
+    display:flex; align-items:center; gap:9px;
+    border-bottom:3px solid var(--accent);
+  }
+  .sheets-ico{width:34px;height:34px;flex:none;border-radius:var(--radius-sm);background:var(--primary);
+    display:grid;place-items:center;box-shadow:0 2px 7px rgba(15,118,110,.35);border:1px solid rgba(255,255,255,.35);}
+  .sheets-ico svg{width:21px;height:21px;}
+  #docName{
+    border:1px solid transparent; background:transparent; color:var(--header-ink); font-size:17px; font-weight:700;
+    padding:5px 8px; border-radius:var(--radius-sm); min-width:0; flex:1; max-width:430px;
+  }
+  #docName:hover{border-color:rgba(255,255,255,.45);}
+  #docName:focus{outline:2px solid var(--warning); background:rgba(255,255,255,.14);}
+  .topbar .spacer{flex:1;}
+  .tbtn{
+    background:var(--btn); color:var(--ink); border:1px solid var(--btn-border);
+    border-radius:var(--radius-round); padding:0 14px; font-size:13.5px; font-weight:700; cursor:pointer;
+    display:inline-flex; align-items:center; gap:6px; flex:none;
+  }
+  .tbtn:active{transform:scale(.97);}
+  .topbar .tbtn.code{background:rgba(255,255,255,.14); color:var(--header-ink); border-color:rgba(255,255,255,.4);}
+  .tbtn.theme-toggle{background:var(--warning); color:var(--warning-ink); border-color:var(--warning); padding:0 12px;}
+  .tbtn.theme-toggle svg{width:18px;height:18px;flex:none;}
+  .theme-icon-sun{display:none;line-height:0;}
+  .theme-icon-moon{line-height:0;}
+  :root[data-theme="dark"] .theme-icon-sun{display:block;line-height:0;}
+  :root[data-theme="dark"] .theme-icon-moon{display:none;}
+  .tbtn.calc{background:var(--accent); color:var(--warning-ink); border-color:var(--accent); font-size:14.5px; padding:0 18px;}
+  .tbtn.calc svg{width:18px;height:18px;}
+  /* menu bar (Sheets style) */
+  .menubar{display:flex;align-items:center;gap:2px;background:var(--panel);padding:var(--op-size-1) var(--op-size-2) var(--op-size-2);overflow-x:auto;scrollbar-width:none;}
+  .menubar::-webkit-scrollbar{display:none;}
+  .menu-wrap{position:relative;flex:none;}
+  .menu-btn{background:none;border:none;border-radius:var(--radius-sm);padding:0 11px;font-size:14px;font-weight:600;cursor:pointer;min-height:34px;min-width:0;}
+  .menu-btn:hover,.menu-btn.open{background:var(--green-soft);}
+  .menu-panel{
+    position:fixed;z-index:70;min-width:228px;background:var(--panel);border:1px solid var(--line);
+    border-radius:var(--radius-md);box-shadow:var(--shadow);padding:6px;display:none;
+  }
+  .menu-panel.open{display:block;}
+  .mi{
+    display:flex;width:100%;align-items:center;gap:8px;background:none;border:none;border-radius:var(--radius-sm);
+    padding:0 10px;font-size:14px;font-weight:600;cursor:pointer;text-align:start;min-height:40px;
+  }
+  .mi:hover{background:var(--green-soft);}
+  .mi .hint{margin-inline-start:auto;color:var(--muted);font-size:12px;font-weight:500;direction:ltr;}
+  .menu-sep{height:1px;background:var(--line-soft);margin:5px 4px;}
+  .findbox{display:flex;align-items:center;gap:5px;margin-inline-start:auto;flex:none;}
+  #findInput{width:128px;min-height:34px;border:1px solid var(--line);border-radius:var(--radius-round);padding:4px 12px;background:var(--bg);font-size:13.5px;}
+  #findInput:focus{outline:2px solid var(--primary);}
+  .findbox .btn{min-height:34px;border-radius:var(--radius-round);font-size:13px;}
+
+  /* ---------- Toolbar ---------- */
+  .toolbar{background:var(--panel); border-bottom:1px solid var(--line); padding:var(--op-size-2); display:flex; flex-direction:column; gap:var(--op-size-2);}
+  .trow{display:flex; align-items:center; gap:var(--op-size-2); overflow-x:auto; scrollbar-width:none; padding-bottom:2px;}
+  .trow::-webkit-scrollbar{display:none;}
+  .grp{display:flex; align-items:center; gap:4px; flex:none;}
+  .sep{width:1px; align-self:stretch; background:var(--line); margin:2px 2px; flex:none;}
+  .btn{
+    background:var(--btn); border:1px solid var(--btn-border); border-radius:var(--radius-md);
+    padding:0 10px; font-size:14px; font-weight:700; cursor:pointer;
+    display:inline-flex; align-items:center; justify-content:center; gap:4px; flex:none;
+  }
+  .btn:active{transform:scale(.96);}
+  .btn.on{background:var(--green); color:#fff; border-color:var(--green);}
+  .btn.danger{color:var(--danger);}
+  .btn svg{width:17px;height:17px;flex:none;}
+  select.btn{padding:0 6px; max-width:170px;}
+  .size-val{min-width:38px; text-align:center; font-weight:900; font-size:14px; flex:none;}
+  .lbl{font-size:12px; color:var(--muted); font-weight:700; flex:none;}
+  .colorwrap{position:relative; width:46px; height:40px; flex:none; display:block; cursor:pointer;}
+  .colorwrap input[type=color]{
+    position:absolute; inset:0; width:100%; height:100%; padding:0; margin:0;
+    border:1px solid var(--btn-border); border-radius:var(--radius-md); background:var(--btn); cursor:pointer;
+    -webkit-appearance:none; appearance:none;
+  }
+  .colorwrap input[type=color]::-webkit-color-swatch-wrapper{padding:17px 5px 4px;}
+  .colorwrap input[type=color]::-webkit-color-swatch{border:1px solid rgba(0,0,0,.25); border-radius:5px;}
+  .colorwrap input[type=color]::-moz-color-swatch{border:1px solid rgba(0,0,0,.25); border-radius:5px;}
+  .colorwrap .clabel{
+    position:absolute; top:1px; left:0; right:0; text-align:center; font-size:12.5px; font-weight:900;
+    pointer-events:none; z-index:2; line-height:1.2;
+  }
+  .swatches{display:flex; gap:4px; flex:none;}
+  .sw{width:26px; height:26px; min-width:26px; min-height:26px; border-radius:var(--radius-sm); border:1px solid rgba(0,0,0,.25); cursor:pointer; padding:0;}
+
+  /* ---------- Formula bar ---------- */
+  .fxbar{
+    display:flex; align-items:center; gap:6px; background:var(--panel);
+    border-bottom:1px solid var(--line); padding:var(--op-size-2) var(--op-size-3);
+  }
+  .cellref{
+    min-width:58px; text-align:center; font-weight:900; font-size:14px; direction:ltr;
+    background:var(--head); border:1px solid var(--line); border-radius:var(--radius-sm); padding:9px 4px;
+  }
+  .fxsym{font-style:italic; font-weight:900; color:var(--primary); font-size:16px; padding:0 2px;}
+  #fxInput{
+    flex:1; min-height:42px; border:1px solid var(--line); border-radius:var(--radius-md); padding:8px 10px;
+    font-size:15px; background:var(--bg); direction:auto; min-width:0;
+  }
+  #fxInput:focus{outline:2px solid var(--primary); outline-offset:-1px;}
+
+  /* ---------- Grid ---------- */
+  .gridwrap{flex:1; overflow:auto; position:relative; background:var(--panel); -webkit-overflow-scrolling:touch; direction:ltr;}
+  table.sheet{border-collapse:separate; border-spacing:0; direction:ltr; table-layout:fixed;}
+  table.sheet th, table.sheet td{
+    border-right:1px solid var(--line-soft); border-bottom:1px solid var(--line-soft);
+    padding:0; margin:0; overflow:hidden; white-space:nowrap; font-size:14px;
+  }
+  thead th{
+    position:sticky; top:0; z-index:5; background:var(--head); color:var(--muted);
+    font-weight:700; font-size:12.5px; text-align:center; user-select:none; height:28px; line-height:28px;
+  }
+  thead th.corner{position:sticky; left:0; z-index:7; width:44px; min-width:44px;}
+  tbody th{
+    position:sticky; left:0; z-index:4; background:var(--head); color:var(--muted);
+    font-weight:700; font-size:12.5px; text-align:center; user-select:none; width:44px; min-width:44px;
+  }
+  thead th.hilite, tbody th.hilite{background:var(--sel); color:var(--green-dark);}
+  td.cell{cursor:cell; position:relative; background:var(--panel);}
+  td.cell .cv{
+    display:block; padding:4px 6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    min-height:100%; direction:auto; unicode-bidi:plaintext;
+  }
+  td.cell.inrange{background:var(--green-soft);}
+  td.cell.active{box-shadow:inset 0 0 0 2.5px var(--sel-border); background:var(--panel); z-index:2;}
+  td.cell .cedit{
+    position:absolute; inset:0; width:100%; height:100%; border:none; padding:4px 6px;
+    font:inherit; background:var(--panel); z-index:3; direction:auto;
+  }
+  td.cell .cedit:focus{outline:2.5px solid var(--sel-border); outline-offset:-2.5px;}
+  .colgrip{position:absolute; top:0; bottom:0; width:10px; cursor:col-resize; z-index:6;}
+  .rowgrip{position:absolute; left:0; right:0; height:10px; cursor:row-resize; z-index:6;}
+
+  /* ---------- Bottom: sheets + status ---------- */
+  .sheetbar{
+    display:flex; align-items:center; gap:var(--op-size-2); background:var(--panel);
+    border-top:1px solid var(--line); padding:var(--op-size-2) var(--op-size-3); overflow-x:auto; scrollbar-width:none;
+  }
+  .sheetbar::-webkit-scrollbar{display:none;}
+  .tab{
+    border:1px solid var(--btn-border); background:var(--btn); border-radius:var(--radius-md);
+    padding:0 14px; font-weight:700; font-size:13.5px; cursor:pointer; flex:none;
+  }
+  .tab.on{background:var(--green-soft); border-color:var(--primary); color:var(--green-dark);}
+  .statusbar{
+    display:flex; gap:14px; align-items:center; background:var(--head); color:var(--muted);
+    font-size:12.5px; font-weight:700; padding:var(--op-size-2) var(--op-size-3); border-top:1px solid var(--line);
+    overflow-x:auto; white-space:nowrap; scrollbar-width:none;
+  }
+  .statusbar::-webkit-scrollbar{display:none;}
+  .statusbar b{color:var(--ink); direction:ltr; unicode-bidi:embed;}
+
+  /* ---------- Code modal ---------- */
+  .overlay{
+    position:fixed; inset:0; background:rgba(11,18,32,.62); z-index:50; display:none;
+    align-items:stretch; justify-content:center; padding:14px;
+    padding-bottom:max(14px, env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  .overlay.open{display:flex;}
+  .modal{
+    background:var(--panel); border-radius:var(--radius-lg); box-shadow:var(--shadow); width:100%; max-width:860px;
+    display:flex; flex-direction:column; overflow:hidden;
+  }
+  .modal header{
+    display:flex; align-items:center; gap:8px; padding:12px 14px; border-bottom:1px solid var(--line);
+  }
+  .modal header h2{margin:0; font-size:16.5px; font-weight:900; flex:1;}
+  .modal p.hint{margin:0; padding:8px 14px 0; font-size:13px; color:var(--muted); line-height:1.7;}
+  #codeBox{
+    flex:1; margin:10px 14px; border:1px solid var(--line); border-radius:var(--radius-md); padding:10px;
+    font-family:var(--font-mono); font-size:11.5px; direction:ltr; text-align:left;
+    background:var(--bg); color:var(--ink); resize:none; min-height:200px;
+  }
+  .modal footer{display:flex; gap:8px; padding:0 14px 14px;}
+  .modal footer .btn{flex:1; min-height:46px; font-size:15px;}
+  .btn.primary{background:var(--green); color:#fff; border-color:var(--green);}
+  .toast{
+    position:fixed; left:50%; transform:translateX(-50%) translateY(20px); bottom:calc(18px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    background:var(--brand); color:#fff; padding:10px 18px; border:1px solid var(--accent); border-radius:var(--radius-round); font-weight:700; font-size:14px;
+    opacity:0; pointer-events:none; transition:.25s; z-index:99; box-shadow:var(--shadow); max-width:92vw; text-align:center;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+  .kbd-hint{display:none;}
+  @media (min-width:760px){ .kbd-hint{display:inline;} }
+
+  /* ---------- Calculator panel ---------- */
+  .calc-panel{
+    position:fixed; z-index:80; top:10px; bottom:10px; inset-inline-end:10px;
+    width:min(372px,94vw); background:var(--panel); border:1px solid var(--line);
+    border-radius:var(--radius-lg); box-shadow:0 14px 44px rgba(11,18,32,.38);
+    display:flex; flex-direction:column; overflow:hidden;
+    transform:translateX(-112%); transition:transform .28s ease; visibility:hidden;
+  }
+  [dir="rtl"] .calc-panel{transform:translateX(-112%);}
+  .calc-panel.open{transform:translateX(0); visibility:visible;}
+  .calc-head{display:flex;align-items:center;gap:8px;padding:11px 14px 4px;}
+  .calc-head h2{margin:0;font-size:16.5px;font-weight:900;flex:1;display:flex;align-items:center;gap:8px;}
+  .calc-head h2 svg{width:20px;height:20px;color:var(--primary);}
+  .calc-cellref{font-size:12.5px;color:var(--muted);font-weight:700;padding:0 14px 6px;}
+  .calc-cellref b{color:var(--green-dark);direction:ltr;unicode-bidi:embed;}
+  .calc-display{margin:2px 14px 8px;background:var(--head);border:1px solid var(--line-soft);border-radius:var(--radius-md);padding:10px 14px 8px;}
+  #calcExpr{
+    width:100%;border:none;background:transparent;text-align:left;direction:ltr;
+    font-family:var(--font-mono);font-size:21px;font-weight:700;padding:2px 0;min-height:34px;
+  }
+  #calcExpr:focus{outline:none;}
+  #calcPreview{text-align:left;direction:ltr;font-family:var(--font-mono);font-size:15px;color:var(--muted);min-height:21px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  #calcPreview.err{color:var(--danger);}
+  .calc-scroll{flex:1;overflow-y:auto;padding:0 14px 14px;-webkit-overflow-scrolling:touch;}
+  .calc-history{display:flex;flex-direction:column;gap:3px;margin-bottom:8px;}
+  .calc-history:empty{display:none;}
+  .hist-item{
+    display:flex;justify-content:space-between;gap:10px;background:var(--bg);border:1px solid var(--line-soft);
+    border-radius:var(--radius-sm);padding:6px 10px;font-family:var(--font-mono);font-size:12.5px;cursor:pointer;direction:ltr;min-height:34px;
+  }
+  .hist-item b{color:var(--green-dark);}
+  .calc-mem{display:flex;gap:5px;margin-bottom:7px;align-items:center;}
+  .calc-mem .btn{flex:1;font-size:12.5px;min-height:34px;border-radius:var(--radius-sm);padding:0 4px;}
+  #calcMemInd{font-size:12px;color:var(--muted);font-weight:800;min-width:44px;text-align:center;direction:ltr;}
+  .calc-sci{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:7px;}
+  .calc-keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
+  .ck{
+    min-height:52px;border-radius:var(--radius-md);border:1px solid var(--line-soft);background:var(--bg);
+    font-size:18px;font-weight:700;cursor:pointer;font-family:var(--font-mono);
+  }
+  .ck:active{transform:scale(.95);}
+  .ck.sci{min-height:42px;font-size:13.5px;background:var(--panel);font-family:var(--font-sans);font-weight:700;}
+  .ck.op{background:var(--green-soft);color:var(--green-dark);font-size:20px;}
+  .ck.eq{background:var(--green);color:#fff;border-color:var(--green);font-size:22px;}
+  .ck.danger{color:var(--danger);}
+  .ck.on{background:var(--green);color:#fff;border-color:var(--green);}
+  .calc-insert{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px;}
+  .calc-insert .btn{min-height:44px;font-size:13.5px;border-radius:var(--radius-md);}
+  .calc-insert .primary{grid-column:1/-1;font-size:15px;}
+  .calc-pin{
+    display:grid;grid-template-columns:1.55fr 1fr;gap:6px;flex:none;
+    padding:10px 14px;border-top:1px solid var(--line);background:var(--panel);
+    padding-bottom:max(12px, env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  .calc-pin .btn{min-height:48px;font-size:14px;border-radius:var(--radius-md);}
+  @media (max-width:640px){
+    .calc-panel{top:auto;bottom:0;inset-inline-end:0;inset-inline-start:0;width:auto;height:88dvh;
+      border-radius:var(--radius-lg) var(--radius-lg) 0 0;transform:translateY(105%);}
+    [dir="rtl"] .calc-panel{transform:translateY(105%);}
+    .calc-panel.open{transform:translateY(0);}
+    .calc-scroll{padding-bottom:max(14px, env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));}
+    #docName{font-size:15.5px;}
+    .tbtn.code{display:none;}
+    .tbtn.theme-toggle{padding:0 10px;}
+    .theme-label{display:none;}
+    .tbtn.calc{padding:0 13px;}
+    .menu-btn{padding:0 7px;font-size:13.5px;}
+    #findInput{width:118px;}
+    .ck{min-height:45px;}
+    .ck.sci{min-height:37px;}
+    .calc-display{padding:6px 14px 4px;}
+    #calcExpr{font-size:19px;min-height:28px;}
+  }
+  @media (prefers-reduced-motion: reduce){ .calc-panel{transition:none;} }
+
+  /* ===== shadcn-style component states ===== */
+  .btn,.tbtn,.menu-btn,.mi,.tab,.ck{transition:background-color .15s ease,border-color .15s ease,color .15s ease,transform .1s ease;}
+  .btn:hover,.menu-btn:hover,.tab:hover{background:var(--green-soft);}
+  .btn.on:hover,.btn.primary:hover,.ck.eq:hover,.ck.on:hover{background:var(--brand);}
+  .btn:focus-visible,.tbtn:focus-visible,.menu-btn:focus-visible,.mi:focus-visible,.tab:focus-visible,.ck:focus-visible,select.btn:focus-visible{outline:none;box-shadow:var(--ring);}
+  #fxInput:focus,#findInput:focus{outline:none;box-shadow:var(--ring);border-color:var(--primary);}
+  ::selection{background:var(--sel);color:var(--ink);}
+  input,textarea{caret-color:var(--primary);}
+  ::placeholder{color:var(--muted);opacity:1;}
+  .statusbar b,#calcPreview,#calcExpr{font-variant-numeric:tabular-nums;}
+  .btn svg,.mi svg,.tbtn svg{width:17px;height:17px;flex:none;}
+  .mi svg{color:var(--primary);}
+  #btnUndo svg,#btnRedo svg{transform:scaleX(-1);}
+  /* ===== Magic UI-style border beam on the formula bar ===== */
+  .fxbar{position:relative;}
+  .fxbar::after{
+    content:"";position:absolute;inset-inline:0;bottom:-1px;height:2px;pointer-events:none;
+    background:linear-gradient(90deg,transparent,var(--primary) 30%,var(--accent) 50%,var(--primary) 70%,transparent);
+    background-size:200% 100%;background-position:100% 0;opacity:.85;
+    animation:fx-beam 5s linear infinite;
+  }
+  @keyframes fx-beam{from{background-position:100% 0;}to{background-position:-100% 0;}}
+  @media (prefers-reduced-motion: reduce){
+    .fxbar::after{animation:none;background-position:50% 0;}
+    .btn,.tbtn,.menu-btn,.mi,.tab,.ck{transition:none;}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="sheets-ico" aria-hidden="true" style="color:#fff"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><line x1="3" x2="21" y1="9" y2="9"/><line x1="3" x2="21" y1="15" y2="15"/><line x1="9" x2="9" y1="9" y2="21"/><line x1="15" x2="15" y1="9" y2="21"/></svg></div>
+  <input id="docName" type="text" value="جدول بيانات" aria-label="اسم جدول البيانات" autocomplete="off" />
+  <div class="spacer"></div>
+  <button class="tbtn theme-toggle" id="btnTheme" type="button" aria-label="التبديل إلى الوضع الليلي" aria-pressed="false" title="الوضع الليلي">
+    <span class="theme-icon-moon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg></span>
+    <span class="theme-icon-sun" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></span>
+    <span class="theme-label" id="themeLabel">ليلي</span>
+  </button>
+  <button class="tbtn code" id="btnCode" type="button"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></svg> الكود</button>
+  <button class="tbtn calc" id="btnCalc" type="button" aria-expanded="false">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg>
+    آلة حاسبة
+  </button>
+  <input type="file" id="fileIn" accept=".csv,.txt,.xls,.html,text/csv" hidden />
+</div>
+
+<nav class="menubar" aria-label="قوائم جدول البيانات">
+  <div class="menu-wrap">
+    <button class="menu-btn" type="button" data-menu="mFile">ملف</button>
+    <div class="menu-panel" id="mFile">
+      <button class="mi" id="btnNew" type="button">جديد</button>
+      <button class="mi" id="btnImport" type="button">فتح ملف… <span class="hint">CSV / Excel</span></button>
+      <div class="menu-sep"></div>
+      <button class="mi" id="btnCsv" type="button">تنزيل CSV</button>
+      <button class="mi" id="btnXls" type="button">تنزيل Excel ‏(.xls)</button>
+      <div class="menu-sep"></div>
+      <button class="mi" id="btnCode2" type="button">كود البرنامج HTML</button>
+    </div>
+  </div>
+  <div class="menu-wrap">
+    <button class="menu-btn" type="button" data-menu="mEdit">تعديل</button>
+    <div class="menu-panel" id="mEdit">
+      <button class="mi" data-proxy="btnUndo" type="button">تراجع</button>
+      <button class="mi" data-proxy="btnRedo" type="button">إعادة</button>
+      <div class="menu-sep"></div>
+      <button class="mi" id="miCopy" type="button">نسخ التحديد <span class="hint">Ctrl+C</span></button>
+      <button class="mi" id="miPaste" type="button">لصق <span class="hint">Ctrl+V</span></button>
+      <div class="menu-sep"></div>
+      <button class="mi" data-proxy="btnClearCells" type="button">مسح المحتوى</button>
+      <button class="mi" data-proxy="btnClearFmt" type="button">مسح التنسيق</button>
+    </div>
+  </div>
+  <div class="menu-wrap">
+    <button class="menu-btn" type="button" data-menu="mView">عرض</button>
+    <div class="menu-panel" id="mView">
+      <button class="mi" id="miCalc" type="button">الآلة الحاسبة العلمية</button>
+      <div class="menu-sep"></div>
+      <button class="mi" data-proxy="zoomIn" type="button">تكبير العرض</button>
+      <button class="mi" data-proxy="zoomOut" type="button">تصغير العرض</button>
+    </div>
+  </div>
+  <div class="menu-wrap">
+    <button class="menu-btn" type="button" data-menu="mInsert">إدراج</button>
+    <div class="menu-panel" id="mInsert">
+      <button class="mi" data-proxy="rowAdd" type="button">صف أسفل التحديد</button>
+      <button class="mi" data-proxy="colAdd" type="button">عمود بعد التحديد</button>
+      <div class="menu-sep"></div>
+      <button class="mi" data-fxmenu="SUM" type="button">دالة المجموع SUM</button>
+      <button class="mi" data-fxmenu="AVERAGE" type="button">دالة المتوسط AVERAGE</button>
+      <button class="mi" data-fxmenu="PRODUCT" type="button">دالة حاصل الضرب PRODUCT</button>
+      <button class="mi" data-fxmenu="MEDIAN" type="button">دالة الوسيط MEDIAN</button>
+    </div>
+  </div>
+  <div class="menu-wrap">
+    <button class="menu-btn" type="button" data-menu="mData">بيانات</button>
+    <div class="menu-panel" id="mData">
+      <button class="mi" id="miSortAsc" type="button"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg> فرز النطاق تصاعدياً</button>
+      <button class="mi" id="miSortDesc" type="button"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg> فرز النطاق تنازلياً</button>
+    </div>
+  </div>
+  <div class="findbox">
+    <input id="findInput" type="search" placeholder="بحث في الجدول…" aria-label="بحث في الجدول" autocomplete="off" />
+    <button class="btn" id="btnFind" type="button">التالي</button>
+  </div>
+</nav>
+
+<aside class="calc-panel" id="calcPanel" aria-label="الآلة الحاسبة العلمية" aria-hidden="true">
+  <div class="calc-head">
+    <h2><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg>آلة حاسبة علمية</h2>
+    <button class="btn" id="calcClose" type="button" aria-label="إغلاق الآلة الحاسبة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+  </div>
+  <div class="calc-cellref">مرتبطة بالجدول — الخلية الحالية: <b id="calcCellRef">A1</b></div>
+  <div class="calc-display">
+    <input id="calcExpr" type="text" dir="ltr" placeholder="0" aria-label="تعبير الآلة الحاسبة" autocomplete="off" inputmode="decimal" />
+    <div id="calcPreview"></div>
+  </div>
+  <div class="calc-scroll">
+    <div class="calc-history" id="calcHistory" aria-label="سجل العمليات"></div>
+    <div class="calc-mem">
+      <span id="calcMemInd"></span>
+      <button class="btn" data-mem="mc" type="button">MC</button>
+      <button class="btn" data-mem="mr" type="button">MR</button>
+      <button class="btn" data-mem="mplus" type="button">M+</button>
+      <button class="btn" data-mem="mminus" type="button">M−</button>
+      <button class="btn" data-mem="ms" type="button">MS</button>
+    </div>
+    <div class="calc-sci" id="calcSci"></div>
+    <div class="calc-keys" id="calcKeys"></div>
+    <div class="calc-insert">
+      <button class="btn" id="calcCopy" type="button">نسخ النتيجة</button>
+      <button class="btn" id="calcFromCell" type="button">قيمة الخلية الحالية</button>
+      <button class="btn" id="calcSumSel" type="button">مجموع التحديد</button>
+      <button class="btn" id="calcAvgSel" type="button">متوسط التحديد</button>
+      <button class="btn" id="calcClearHist" type="button">مسح السجل</button>
+    </div>
+  </div>
+  <div class="calc-pin">
+    <button class="btn primary" id="calcInsert" type="button">إدراج النتيجة في الخلية <span dir="ltr" id="calcInsertRef">A1</span></button>
+    <button class="btn" id="calcInsertFx" type="button">إدراج كصيغة =…</button>
+  </div>
+</aside>
+
+<div class="toolbar">
+  <!-- Row 1: editing + formatting -->
+  <div class="trow">
+    <div class="grp">
+      <button class="btn" id="btnUndo" type="button" title="تراجع"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/></svg> تراجع</button>
+      <button class="btn" id="btnRedo" type="button" title="إعادة"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5 5.5 5.5 0 0 0 9.5 20H13"/></svg> إعادة</button>
+    </div>
+    <div class="sep"></div>
+    <div class="grp">
+      <span class="lbl">الخط</span>
+      <select class="btn" id="fontSel" title="نوع الخط">
+        <option value="'Cairo',sans-serif">Cairo — القاهرة</option>
+        <option value="'Tajawal',sans-serif">Tajawal — تجوّل</option>
+        <option value="'Amiri',serif">Amiri — أميري</option>
+        <option value="Tahoma,sans-serif">Tahoma</option>
+        <option value="Arial,sans-serif">Arial</option>
+        <option value="'Roboto',sans-serif">Roboto</option>
+        <option value="Verdana,sans-serif">Verdana</option>
+        <option value="Georgia,serif">Georgia</option>
+        <option value="'Times New Roman',serif">Times New Roman</option>
+        <option value="'Courier New',monospace">Courier New</option>
+        <option value="'Roboto Mono',monospace">Roboto Mono</option>
+        <option value="'Segoe UI',sans-serif">Segoe UI</option>
+        <option value="'Traditional Arabic',serif">Traditional Arabic</option>
+        <option value="'Simplified Arabic',sans-serif">Simplified Arabic</option>
+      </select>
+    </div>
+    <div class="grp">
+      <button class="btn" id="sizeMinus" type="button" title="تصغير الخط">A−</button>
+      <span class="size-val" id="sizeVal">14</span>
+      <button class="btn" id="sizePlus" type="button" title="تكبير الخط">A+</button>
+    </div>
+    <div class="sep"></div>
+    <div class="grp">
+      <button class="btn" id="btnBold" type="button" title="عريض"><b>B</b></button>
+      <button class="btn" id="btnItalic" type="button" title="مائل"><i>I</i></button>
+      <button class="btn" id="btnUnder" type="button" title="تسطير"><u>U</u></button>
+      <button class="btn" id="btnStrike" type="button" title="يتوسطه خط"><s>S</s></button>
+    </div>
+    <div class="sep"></div>
+    <div class="grp">
+      <label class="colorwrap" title="لون الخط">
+        <input type="color" id="fgColor" value="#0f172a" />
+        <span class="clabel" style="color:#b3261e">A</span>
+      </label>
+      <label class="colorwrap" title="لون خلفية الخلية">
+        <input type="color" id="bgColor" value="#fbbf24" />
+        <span class="clabel"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 7 6 2"/><path d="M18.992 12H2.041"/><path d="M21.145 18.38A3.34 3.34 0 0 1 20 16.5a3.3 3.3 0 0 1-1.145 1.88c-.575.46-.855 1.02-.855 1.595A2 2 0 0 0 20 22a2 2 0 0 0 2-2.025c0-.58-.285-1.13-.855-1.595"/><path d="m8.5 4.5 2.148-2.148a1.205 1.205 0 0 1 1.704 0l7.296 7.296a1.205 1.205 0 0 1 0 1.704l-7.592 7.592a3.615 3.615 0 0 1-5.112 0l-3.888-3.888a3.615 3.615 0 0 1 0-5.112L5.67 7.33"/></svg> تعبئة</span>
+      </label>
+      <button class="btn" id="btnNoFill" type="button" title="إزالة لون الخلفية">بدون تعبئة</button>
+    </div>
+    <div class="sep"></div>
+    <div class="grp swatches" id="swatches" title="ألوان سريعة للخلفية"></div>
+  </div>
+
+  <!-- Row 2: alignment, borders, structure, zoom -->
+  <div class="trow">
+    <div class="grp">
+      <span class="lbl">محاذاة</span>
+      <button class="btn" data-align="right" type="button" title="يمين" aria-label="محاذاة لليمين"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5H3"/><path d="M21 12H9"/><path d="M21 19H7"/></svg></button>
+      <button class="btn" data-align="center" type="button" title="وسط" aria-label="محاذاة للوسط"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5H3"/><path d="M17 12H7"/><path d="M19 19H5"/></svg></button>
+      <button class="btn" data-align="left" type="button" title="يسار" aria-label="محاذاة لليسار"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5H3"/><path d="M15 12H3"/><path d="M17 19H3"/></svg></button>
+    </div>
+    <div class="grp">
+      <button class="btn" id="btnBorder" type="button" title="حدود للخلايا"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/></svg> حدود</button>
+      <button class="btn" id="btnClearFmt" type="button" title="مسح التنسيق">مسح التنسيق</button>
+      <button class="btn danger" id="btnClearCells" type="button" title="مسح محتوى الخلايا">مسح المحتوى</button>
+    </div>
+    <div class="sep"></div>
+    <div class="grp">
+      <span class="lbl">صفوف</span>
+      <button class="btn" id="rowAdd" type="button">+ صف</button>
+      <button class="btn" id="rowDel" type="button">− صف</button>
+      <button class="btn" id="rowHMinus" type="button" title="تصغير ارتفاع الصف">ارتفاع −</button>
+      <button class="btn" id="rowHPlus" type="button" title="تكبير ارتفاع الصف">ارتفاع +</button>
+    </div>
+    <div class="sep"></div>
+    <div class="grp">
+      <span class="lbl">أعمدة</span>
+      <button class="btn" id="colAdd" type="button">+ عمود</button>
+      <button class="btn" id="colDel" type="button">− عمود</button>
+      <button class="btn" id="colWMinus" type="button" title="تصغير عرض العمود">عرض −</button>
+      <button class="btn" id="colWPlus" type="button" title="تكبير عرض العمود">عرض +</button>
+    </div>
+    <div class="sep"></div>
+    <div class="grp">
+      <span class="lbl">العرض</span>
+      <button class="btn" id="zoomOut" type="button" title="تصغير العرض">−</button>
+      <span class="size-val" id="zoomVal">100%</span>
+      <button class="btn" id="zoomIn" type="button" title="تكبير العرض">+</button>
+    </div>
+    <div class="sep"></div>
+    <div class="grp">
+      <span class="lbl">صيغ سريعة</span>
+      <button class="btn" data-fx="SUM" type="button"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2"/></svg> مجموع</button>
+      <button class="btn" data-fx="AVERAGE" type="button">متوسط</button>
+      <button class="btn" data-fx="MAX" type="button">الأكبر</button>
+      <button class="btn" data-fx="MIN" type="button">الأصغر</button>
+      <button class="btn" data-fx="COUNT" type="button">عدد</button>
+      <button class="btn" data-fx="PRODUCT" type="button">حاصل ضرب</button>
+      <button class="btn" data-fx="MEDIAN" type="button">وسيط</button>
+    </div>
+    <div class="sep"></div>
+    <div class="grp">
+      <span class="lbl">تنسيق الأرقام</span>
+      <select class="btn" id="numFmt" title="تنسيق أرقام الخلايا المحددة">
+        <option value="">عام</option>
+        <option value="int">عدد صحيح</option>
+        <option value="num2">رقم 0.00</option>
+        <option value="thousands">آلاف 1,234</option>
+        <option value="percent">نسبة مئوية %</option>
+        <option value="currency">عملة ج.م</option>
+      </select>
+    </div>
+    <div class="sep"></div>
+    <div class="grp">
+      <span class="lbl">فرز النطاق</span>
+      <button class="btn" id="sortAsc" type="button" title="فرز تصاعدي حسب أول عمود في التحديد"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg> تصاعدي</button>
+      <button class="btn" id="sortDesc" type="button" title="فرز تنازلي حسب أول عمود في التحديد"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg> تنازلي</button>
+    </div>
+  </div>
+</div>
+
+<div class="fxbar">
+  <div class="cellref" id="cellRef">A1</div>
+  <div class="fxsym">fx</div>
+  <input id="fxInput" type="text" placeholder="اكتب نصاً أو رقماً أو صيغة تبدأ بـ = … مثال: =SUM(A1:A5)" autocomplete="off" />
+</div>
+
+<div class="gridwrap" id="gridWrap">
+  <table class="sheet" id="grid" aria-label="جدول البيانات"></table>
+</div>
+
+<div class="sheetbar" id="sheetBar"></div>
+
+<div class="statusbar">
+  <span>الخلية: <b id="stCell">A1</b></span>
+  <span>المجموع: <b id="stSum">—</b></span>
+  <span>المتوسط: <b id="stAvg">—</b></span>
+  <span>العدد: <b id="stCount">0</b></span>
+  <span class="kbd-hint">اسحب على رأس العمود أو الصف لتغيير حجمه باللمس أو الفأرة</span>
+</div>
+
+
+
+<div class="overlay" id="codeOverlay" role="dialog" aria-modal="true" aria-label="كود البرنامج">
+  <div class="modal">
+    <header>
+      <h2>كود البرنامج كاملاً (HTML + JavaScript)</h2>
+      <button class="btn" id="codeClose" type="button"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg> إغلاق</button>
+    </header>
+    <p class="hint">انسخ الكود والصقه في ملف نصي ثم احفظه باسم <b dir="ltr">excel.html</b> وافتحه في أي متصفح على هاتف أندرويد أو الكمبيوتر — سيعمل مباشرة بدون أي برامج إضافية.</p>
+    <textarea id="codeBox" readonly spellcheck="false"></textarea>
+    <footer>
+      <button class="btn primary" id="codeCopy" type="button"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg> نسخ الكود كله</button>
+      <button class="btn" id="codeDownload" type="button"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg> تنزيل كملف HTML</button>
+    </footer>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ================= Helpers ================= */
+function colName(n){ var s=""; n++; while(n>0){ var m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=Math.floor((n-1)/26);} return s; }
+function colIndex(name){ var n=0; for(var i=0;i<name.length;i++){ n=n*26+(name.charCodeAt(i)-64);} return n-1; }
+function refName(r,c){ return colName(c)+(r+1); }
+function parseRef(s){ var m=/^([A-Za-z]+)([0-9]+)$/.exec(s.trim()); if(!m) return null; return {c:colIndex(m[1].toUpperCase()), r:parseInt(m[2],10)-1}; }
+function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
+function fmtNum(n){
+  if(typeof n!=="number" || !isFinite(n)) return String(n);
+  if(Math.abs(n-Math.round(n))<1e-10) return String(Math.round(n));
+  return String(Math.round(n*10000)/10000);
+}
+function $(id){ return document.getElementById(id); }
+var toastTimer=null;
+function toast(msg){ var t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(function(){ t.classList.remove("show"); },2400); }
+
+/* ================= State ================= */
+var DEF_COLW=92, DEF_ROWH=30, MIN_COLW=36, MAX_COLW=420, MIN_ROWH=20, MAX_ROWH=140;
+function newCell(){ return {v:"", b:false, i:false, u:false, s:false, font:"", size:0, color:"", bg:"", align:"", border:false, fmt:""}; }
+function newSheet(name, rows, cols){
+  var cells={};
+  return {name:name, rows:rows||16, cols:cols||10, cells:cells, rowH:{}, colW:{}};
+}
+function sampleSheet(){
+  var sh=newSheet("ورقة 1", 16, 10);
+  function put(r,c,v,extra){ var cell=newCell(); cell.v=v; if(extra){ for(var k in extra) cell[k]=extra[k]; } sh.cells[r+","+c]=cell; }
+  var head={b:true, bg:"#0f766e", color:"#ffffff", size:15, align:"center"};
+  put(0,0,"المنتج",head); put(0,1,"الكمية",head); put(0,2,"السعر",head); put(0,3,"الإجمالي",head);
+  var data=[["قلم",10,5],["دفتر",4,25],["مسطرة",7,8],["حقيبة",2,150]];
+  for(var r=0;r<data.length;r++){
+    put(r+1,0,data[r][0]); put(r+1,1,String(data[r][1]),{align:"center"}); put(r+1,2,String(data[r][2]),{align:"center"});
+    put(r+1,3,"=B"+(r+2)+"*C"+(r+2),{b:true, align:"center"});
+  }
+  put(5,0,"المجموع الكلي",{b:true, size:15});
+  put(5,3,"=SUM(D2:D5)",{b:true, size:15, bg:"#fbbf24", color:"#451a03", align:"center"});
+  sh.colW[0]=130;
+  return sh;
+}
+var sheets=[sampleSheet()];
+var cur=0;
+var sel={r1:0,c1:0,r2:0,c2:0}; /* anchor r1,c1 ; focus r2,c2 */
+var zoom=1;
+var undoStack=[], redoStack=[];
+function sheet(){ return sheets[cur]; }
+function cellAt(sh,r,c){ return sh.cells[r+","+c]||null; }
+function ensureCell(sh,r,c){ var k=r+","+c; if(!sh.cells[k]) sh.cells[k]=newCell(); return sh.cells[k]; }
+function selNorm(){ return {r1:Math.min(sel.r1,sel.r2), r2:Math.max(sel.r1,sel.r2), c1:Math.min(sel.c1,sel.c2), c2:Math.max(sel.c1,sel.c2)}; }
+function activeCell(){ var sh=sheet(); return cellAt(sh, sel.r2, sel.c2); }
+
+/* ================= Undo ================= */
+function snapshot(){ return JSON.stringify(sheet()); }
+function pushUndo(){ undoStack.push(snapshot()); if(undoStack.length>60) undoStack.shift(); redoStack.length=0; }
+function restore(json){ sheets[cur]=JSON.parse(json); clampSel(); recalc(); render(); }
+function doUndo(){ if(!undoStack.length){ toast("لا يوجد شيء للتراجع عنه"); return; } redoStack.push(snapshot()); restore(undoStack.pop()); }
+function doRedo(){ if(!redoStack.length){ toast("لا يوجد شيء لإعادته"); return; } undoStack.push(snapshot()); restore(redoStack.pop()); }
+function clampSel(){ var sh=sheet(); sel.r1=clamp(sel.r1,0,sh.rows-1); sel.r2=clamp(sel.r2,0,sh.rows-1); sel.c1=clamp(sel.c1,0,sh.cols-1); sel.c2=clamp(sel.c2,0,sh.cols-1); }
+
+/* ================= Formula engine (no eval) ================= */
+function tokenize(s){
+  var toks=[], i=0;
+  while(i<s.length){
+    var ch=s[i];
+    if(ch===" "||ch==="\t"){ i++; continue; }
+    if(/[0-9.]/.test(ch)){ var num=""; while(i<s.length && /[0-9.]/.test(s[i])) num+=s[i++]; toks.push({t:"num", v:parseFloat(num)}); continue; }
+    if(/[A-Za-z]/.test(ch)){ var id=""; while(i<s.length && /[A-Za-z0-9]/.test(s[i])) id+=s[i++]; toks.push({t:"id", v:id.toUpperCase()}); continue; }
+    if("+-*/%^(),:;!".indexOf(ch)>=0){ toks.push({t:ch}); i++; continue; }
+    throw new Error("bad char "+ch);
+  }
+  return toks;
+}
+var calcCache={}, calcBusy={};
+function cellNumeric(r,c){
+  var sh=sheet();
+  if(r<0||c<0||r>=sh.rows||c>=sh.cols) return 0;
+  var key=r+","+c;
+  if(key in calcCache) return calcCache[key];
+  if(calcBusy[key]) throw new Error("cycle");
+  var cell=cellAt(sh,r,c);
+  var val=0;
+  if(cell && cell.v!==""){
+    var raw=String(cell.v).trim();
+    if(raw.charAt(0)==="="){
+      calcBusy[key]=true;
+      try{ val=evaluateFormula(raw.slice(1)); } finally{ delete calcBusy[key]; }
+      if(typeof val!=="number") val=0;
+    } else {
+      var n=parseFloat(raw.replace(/,/g,""));
+      val=isNaN(n)?0:n;
+    }
+  }
+  calcCache[key]=val;
+  return val;
+}
+function rangeValues(a,b){
+  var vals=[];
+  for(var r=Math.min(a.r,b.r); r<=Math.max(a.r,b.r); r++)
+    for(var c=Math.min(a.c,b.c); c<=Math.max(a.c,b.c); c++){
+      var sh=sheet(); var cell=cellAt(sh,r,c);
+      if(cell && String(cell.v).trim()!=="") vals.push(cellNumeric(r,c));
+    }
+  return vals;
+}
+function applyFunc(name, args){
+  var flat=[];
+  args.forEach(function(a){ if(Array.isArray(a)) flat=flat.concat(a); else flat.push(a); });
+  switch(name){
+    case "SUM": return flat.reduce(function(x,y){return x+y;},0);
+    case "AVERAGE": return flat.length? flat.reduce(function(x,y){return x+y;},0)/flat.length : 0;
+    case "MAX": return flat.length? Math.max.apply(null,flat) : 0;
+    case "MIN": return flat.length? Math.min.apply(null,flat) : 0;
+    case "COUNT": return flat.length;
+    case "ABS": return Math.abs(flat[0]||0);
+    case "ROUND": { var d=flat.length>1? flat[1]:0; var f=Math.pow(10,d); return Math.round((flat[0]||0)*f)/f; }
+    case "SQRT": return Math.sqrt(flat[0]||0);
+    case "PRODUCT": return flat.length? flat.reduce(function(x,y){return x*y;},1) : 0;
+    case "MEDIAN": { if(!flat.length) return 0; var a=flat.slice().sort(function(x,y){return x-y;}); var m=Math.floor(a.length/2); return a.length%2? a[m] : (a[m-1]+a[m])/2; }
+    case "POWER": return Math.pow(flat[0]||0, flat[1]||0);
+    case "MOD": return (flat[0]||0) % (flat[1]||1);
+    case "INT": return Math.floor(flat[0]||0);
+    case "FACT": { var n=Math.round(flat[0]||0); if(n<0||n>170) throw new Error("fact"); var r=1; for(var i=2;i<=n;i++) r*=i; return r; }
+    case "EXP": return Math.exp(flat[0]||0);
+    case "LN": return Math.log(flat[0]||0);
+    case "LOG": return flat.length>1? Math.log(flat[0])/Math.log(flat[1]) : Math.log10(flat[0]||0);
+    case "SIN": return Math.sin(flat[0]||0);
+    case "COS": return Math.cos(flat[0]||0);
+    case "TAN": return Math.tan(flat[0]||0);
+    case "ASIN": return Math.asin(flat[0]||0);
+    case "ACOS": return Math.acos(flat[0]||0);
+    case "ATAN": return Math.atan(flat[0]||0);
+    case "RADIANS": return (flat[0]||0)*Math.PI/180;
+    case "DEGREES": return (flat[0]||0)*180/Math.PI;
+    case "PI": return Math.PI;
+  }
+  throw new Error("unknown fn "+name);
+}
+function evaluateFormula(src){
+  var toks=tokenize(src), pos=0;
+  function peek(){ return toks[pos]; }
+  function next(){ return toks[pos++]; }
+  function expect(t){ var tk=next(); if(!tk||tk.t!==t) throw new Error("expected "+t); }
+  function parseExpr(){
+    var v=parseTerm();
+    while(peek() && (peek().t==="+"||peek().t==="-")){ var op=next().t; var rhs=parseTerm(); v=(op==="+")? v+rhs : v-rhs; }
+    return v;
+  }
+  function parseTerm(){
+    var v=parseFactor();
+    while(peek()){
+      if(peek().t==="*"||peek().t==="/"||peek().t==="%"){ var op=next().t; var rhs=parseFactor(); v=(op==="*")? v*rhs : (op==="/")? v/rhs : v%rhs; }
+      else if(peek().t==="num"||peek().t==="id"||peek().t==="("){ v=v*parseFactor(); } /* implicit multiplication: 2PI(), 2(A1) */
+      else break;
+    }
+    return v;
+  }
+  function parseFactor(){
+    var v=parseUnary();
+    while(peek() && peek().t==="!"){ next(); v=applyFunc("FACT",[v]); }
+    if(peek() && peek().t==="^"){ next(); v=Math.pow(v, parseFactor()); }
+    return v;
+  }
+  function parseUnary(){
+    if(peek() && peek().t==="-"){ next(); return -parseUnary(); }
+    if(peek() && peek().t==="+"){ next(); return parseUnary(); }
+    return parsePrimary();
+  }
+  function parsePrimary(){
+    var tk=next();
+    if(!tk) throw new Error("eof");
+    if(tk.t==="num") return tk.v;
+    if(tk.t==="("){ var v=parseExpr(); expect(")"); return v; }
+    if(tk.t==="id"){
+      /* function call? */
+      if(peek() && peek().t==="("){
+        next();
+        var args=[];
+        if(!(peek() && peek().t===")")){
+          args.push(parseArg());
+          while(peek() && (peek().t===","||peek().t===";")){ next(); args.push(parseArg()); }
+        }
+        expect(")");
+        return applyFunc(tk.v, args);
+      }
+      if(tk.v==="PI") return Math.PI;
+      if(tk.v==="E") return Math.E;
+      var ref=parseRef(tk.v);
+      if(!ref) throw new Error("bad ref "+tk.v);
+      return cellNumeric(ref.r, ref.c);
+    }
+    throw new Error("unexpected "+tk.t);
+  }
+  function parseArg(){
+    /* range? ID : ID */
+    if(peek() && peek().t==="id" && toks[pos+1] && toks[pos+1].t===":"){
+      var a=parseRef(next().v); next(); var b=parseRef(next().v);
+      if(!a||!b) throw new Error("bad range");
+      return rangeValues(a,b);
+    }
+    return parseExpr();
+  }
+  var result=parseExpr();
+  if(pos<toks.length) throw new Error("trailing tokens");
+  return result;
+}
+
+/* ================= Computed display values ================= */
+var display={}; /* "r,c" -> string */
+function fmtBy(fmt, n){
+  if(typeof n!=="number" || !isFinite(n)) return fmtNum(n);
+  switch(fmt){
+    case "int": return String(Math.round(n));
+    case "num2": return n.toFixed(2);
+    case "thousands": return n.toLocaleString("en-US",{maximumFractionDigits:2});
+    case "percent": return fmtNum(Math.round(n*10000)/100)+"%";
+    case "currency": return n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+" ج.م";
+  }
+  return fmtNum(n);
+}
+function recalc(){
+  calcCache={}; calcBusy={}; display={};
+  var sh=sheet();
+  for(var key in sh.cells){
+    var cell=sh.cells[key]; if(!cell || cell.v==="") continue;
+    var raw=String(cell.v).trim();
+    if(raw.charAt(0)==="="){
+      try{ var n=evaluateFormula(raw.slice(1)); display[key]=cell.fmt? fmtBy(cell.fmt,n) : fmtNum(n); }
+      catch(e){ display[key]="#خطأ"; }
+    } else if(cell.fmt){
+      var n2=parseFloat(raw.replace(/,/g,""));
+      display[key]=isNaN(n2)? cell.v : fmtBy(cell.fmt,n2);
+    } else display[key]=cell.v;
+  }
+}
+function displayOf(r,c){
+  var sh=sheet(); var cell=cellAt(sh,r,c);
+  if(!cell || cell.v==="") return "";
+  return display[r+","+c]!=null? display[r+","+c] : cell.v;
+}
+function numericOf(r,c){
+  var sh=sheet(); var cell=cellAt(sh,r,c);
+  if(!cell || String(cell.v).trim()==="") return null;
+  if(String(cell.v).trim().charAt(0)==="="){ try{ var n=evaluateFormula(String(cell.v).trim().slice(1)); return (typeof n==="number"&&isFinite(n))? n : null; }catch(e){ return null; } }
+  var n2=parseFloat(String(cell.v).replace(/,/g,""));
+  return isNaN(n2)? null : n2;
+}
+</script>
+
+<script>
+"use strict";
+/* ================= Rendering ================= */
+var grid=$("grid"), gridWrap=$("gridWrap"), fxInput=$("fxInput");
+function colW(c){ var sh=sheet(); return (sh.colW[c]||DEF_COLW)*zoom; }
+function rowH(r){ var sh=sheet(); return (sh.rowH[r]||DEF_ROWH)*zoom; }
+
+function render(){
+  var sh=sheet(), n=selNorm();
+  grid.style.fontSize=(14*zoom)+"px";
+  var totalW=44;
+  for(var wc=0; wc<sh.cols; wc++) totalW+=(sh.colW[wc]||DEF_COLW)*zoom;
+  grid.style.width=totalW+"px";
+  var html="<colgroup><col style='width:44px'>";
+  for(var c=0;c<sh.cols;c++) html+="<col style='width:"+colW(c)+"px'>";
+  html+="</colgroup><thead><tr><th class='corner'></th>";
+  for(var c2=0;c2<sh.cols;c2++){
+    var hil=(c2>=n.c1&&c2<=n.c2)?" class='hilite'":"";
+    html+="<th"+hil+" data-col='"+c2+"' style='position:sticky'>"+colName(c2)+"<span class='colgrip' data-grip-col='"+c2+"'></span></th>";
+  }
+  html+="</tr></thead><tbody>";
+  for(var r=0;r<sh.rows;r++){
+    var rhil=(r>=n.r1&&r<=n.r2)?" class='hilite'":"";
+    html+="<tr style='height:"+rowH(r)+"px'><th"+rhil+" data-row='"+r+"'>"+(r+1)+"<span class='rowgrip' data-grip-row='"+r+"'></span></th>";
+    for(var c3=0;c3<sh.cols;c3++){
+      var cell=cellAt(sh,r,c3);
+      var cls="cell";
+      if(r===sel.r2&&c3===sel.c2) cls+=" active";
+      else if(r>=n.r1&&r<=n.r2&&c3>=n.c1&&c3<=n.c2) cls+=" inrange";
+      var st="";
+      if(cell){
+        if(cell.b) st+="font-weight:700;";
+        if(cell.i) st+="font-style:italic;";
+        var deco=[]; if(cell.u) deco.push("underline"); if(cell.s) deco.push("line-through");
+        if(deco.length) st+="text-decoration:"+deco.join(" ")+";";
+        if(cell.font) st+="font-family:"+cell.font+";";
+        if(cell.size) st+="font-size:"+(cell.size*zoom)+"px;";
+        if(cell.color) st+="color:"+cell.color+";";
+        if(cell.bg) st+="background:"+cell.bg+";";
+        if(cell.align) st+="text-align:"+cell.align+";";
+        if(cell.border) st+="box-shadow:inset 0 0 0 1.5px var(--muted);";
+      }
+      var val=displayOf(r,c3).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+      html+="<td class='"+cls+"' data-r='"+r+"' data-c='"+c3+"'><span class='cv' style='"+st+"'>"+val+"</span></td>";
+    }
+    html+="</tr>";
+  }
+  html+="</tbody>";
+  grid.innerHTML=html;
+  renderTabs(); updateFxBar(); updateStatus(); syncToolbar();
+}
+function renderTabs(){
+  var bar=$("sheetBar"); var html="";
+  sheets.forEach(function(s,i){
+    html+="<button type='button' class='tab"+(i===cur?" on":"")+"' data-sheet='"+i+"'>"+s.name.replace(/</g,"&lt;")+"</button>";
+  });
+  html+="<button type='button' class='btn' id='tabAdd' title='ورقة جديدة'>+ ورقة</button>";
+  bar.innerHTML=html;
+  $("tabAdd").addEventListener("click", function(){
+    pushUndoSheetLevel();
+    sheets.push(newSheet("ورقة "+(sheets.length+1), 16, 10));
+    cur=sheets.length-1; sel={r1:0,c1:0,r2:0,c2:0}; recalc(); render();
+  });
+  bar.querySelectorAll("[data-sheet]").forEach(function(el){
+    el.addEventListener("click", function(){
+      commitFx();
+      cur=+el.getAttribute("data-sheet"); sel={r1:0,c1:0,r2:0,c2:0}; undoStack=[]; redoStack=[]; recalc(); render();
+    });
+    el.addEventListener("dblclick", function(){
+      var idx=+el.getAttribute("data-sheet");
+      var inp=document.createElement("input");
+      inp.value=sheets[idx].name; inp.style.cssText="width:110px;min-height:38px;border:1px solid var(--green);border-radius:var(--radius-sm);padding:4px 8px;font:inherit;";
+      el.replaceWith(inp); inp.focus(); inp.select();
+      function done(){ sheets[idx].name=inp.value.trim()||sheets[idx].name; render(); }
+      inp.addEventListener("blur", done);
+      inp.addEventListener("keydown", function(e){ if(e.key==="Enter") inp.blur(); });
+    });
+  });
+}
+/* sheet-level undo isn't tracked across sheets; keep simple guard */
+function pushUndoSheetLevel(){ /* structural sheet add: no undo */ }
+
+function updateFxBar(){
+  $("cellRef").textContent=refName(sel.r2, sel.c2);
+  var cr=$("calcCellRef"); if(cr) cr.textContent=refName(sel.r2, sel.c2);
+  var ir=$("calcInsertRef"); if(ir) ir.textContent=refName(sel.r2, sel.c2);
+  var cell=activeCell();
+  var raw=cell? String(cell.v) : "";
+  if(document.activeElement!==fxInput) fxInput.value=raw;
+  var isFx=raw.charAt(0)==="=";
+  fxInput.style.direction=isFx? "ltr":"auto";
+  fxInput.style.textAlign=isFx? "left":"";
+}
+var sumAnimId=0, sumShown=null;
+function animateSum(target){
+  var el=$("stSum");
+  if(target===null){ sumShown=null; el.textContent="—"; return; }
+  var reduce=window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(reduce || sumShown===null || sumShown===target){ sumShown=target; el.textContent=fmtNum(target); return; }
+  var from=sumShown, start=null, id=++sumAnimId;
+  function step(ts){
+    if(id!==sumAnimId) return;
+    if(start===null) start=ts;
+    var p=Math.min(1,(ts-start)/350), e=1-Math.pow(1-p,3);
+    var v=from+(target-from)*e;
+    el.textContent=fmtNum(p===1? target : v);
+    if(p<1) requestAnimationFrame(step); else sumShown=target;
+  }
+  requestAnimationFrame(step);
+}
+function updateStatus(){
+  var n=selNorm(), sum=0, cnt=0, nums=0;
+  for(var r=n.r1;r<=n.r2;r++) for(var c=n.c1;c<=n.c2;c++){
+    var cell=cellAt(sheet(),r,c);
+    if(cell && String(cell.v).trim()!=="") cnt++;
+    var v=numericOf(r,c);
+    if(v!==null){ sum+=v; nums++; }
+  }
+  $("stCell").textContent=refName(sel.r2,sel.c2);
+  animateSum(nums? sum : null);
+  $("stAvg").textContent=nums? fmtNum(sum/nums) : "—";
+  $("stCount").textContent=String(cnt);
+}
+function syncToolbar(){
+  var cell=activeCell()||newCell();
+  $("sizeVal").textContent=String(cell.size||14);
+  $("btnBold").classList.toggle("on", !!cell.b);
+  $("btnItalic").classList.toggle("on", !!cell.i);
+  $("btnUnder").classList.toggle("on", !!cell.u);
+  $("btnStrike").classList.toggle("on", !!cell.s);
+  $("btnBorder").classList.toggle("on", !!cell.border);
+  if(cell.font) $("fontSel").value=cell.font;
+  $("numFmt").value=cell.fmt||"";
+  if(cell.color && /^#[0-9a-f]{6}$/i.test(cell.color)) $("fgColor").value=cell.color;
+  if(cell.bg && /^#[0-9a-f]{6}$/i.test(cell.bg)) $("bgColor").value=cell.bg;
+  document.querySelectorAll("[data-align]").forEach(function(b){
+    b.classList.toggle("on", (cell.align||"")===b.getAttribute("data-align"));
+  });
+}
+
+/* ================= Selection & editing ================= */
+var dragging=false;
+function selectCell(r,c,extend){
+  var sh=sheet();
+  r=clamp(r,0,sh.rows-1); c=clamp(c,0,sh.cols-1);
+  if(extend){ sel.r2=r; sel.c2=c; }
+  else sel={r1:r,c1:c,r2:r,c2:c};
+  render();
+}
+grid.addEventListener("pointerdown", function(e){
+  var grip=e.target.closest("[data-grip-col],[data-grip-row]");
+  if(grip){ startResize(e, grip); return; }
+  var td=e.target.closest("td.cell");
+  if(!td) return;
+  commitFx();
+  var r=+td.getAttribute("data-r"), c=+td.getAttribute("data-c");
+  selectCell(r,c, e.shiftKey);
+  dragging=true;
+});
+grid.addEventListener("pointerover", function(e){
+  if(!dragging) return;
+  var td=e.target.closest("td.cell");
+  if(!td) return;
+  var r=+td.getAttribute("data-r"), c=+td.getAttribute("data-c");
+  if(r!==sel.r2||c!==sel.c2) selectCell(r,c,true);
+});
+document.addEventListener("pointerup", function(){ dragging=false; });
+
+/* Inline editing on double click */
+grid.addEventListener("dblclick", function(e){
+  var td=e.target.closest("td.cell");
+  if(!td) return;
+  startInlineEdit(td);
+});
+function startInlineEdit(td){
+  var r=+td.getAttribute("data-r"), c=+td.getAttribute("data-c");
+  var cell=cellAt(sheet(),r,c);
+  var inp=document.createElement("input");
+  inp.className="cedit"; inp.value=cell? String(cell.v):"";
+  inp.style.fontSize=(14*zoom)+"px";
+  td.appendChild(inp); inp.focus(); inp.select();
+  var done=false;
+  function commit(save){
+    if(done) return; done=true;
+    if(save && inp.value!==(cell? String(cell.v):"")){ pushUndo(); ensureCell(sheet(),r,c).v=inp.value; recalc(); }
+    render();
+  }
+  inp.addEventListener("blur", function(){ commit(true); });
+  inp.addEventListener("keydown", function(ev){
+    ev.stopPropagation();
+    if(ev.key==="Enter"){ commit(true); selectCell(Math.min(r+1, sheet().rows-1), c, false); }
+    else if(ev.key==="Escape"){ commit(false); }
+    else if(ev.key==="Tab"){ ev.preventDefault(); commit(true); selectCell(r, Math.min(c+1, sheet().cols-1), false); }
+  });
+}
+
+/* Formula bar */
+function commitFx(){
+  if(document.activeElement!==fxInput) return;
+  var cell=activeCell();
+  var cur2=cell? String(cell.v):"";
+  if(fxInput.value!==cur2){
+    pushUndo();
+    ensureCell(sheet(), sel.r2, sel.c2).v=fxInput.value;
+    recalc(); render();
+  }
+  fxInput.blur();
+}
+fxInput.addEventListener("keydown", function(e){
+  if(e.key==="Enter"){ e.preventDefault(); var r=sel.r2,c=sel.c2; commitFx(); selectCell(Math.min(r+1,sheet().rows-1), c, false); }
+  else if(e.key==="Escape"){ updateFxBar(); fxInput.blur(); }
+});
+fxInput.addEventListener("blur", function(){ /* commit on selection change handles it */ });
+
+/* Keyboard navigation */
+document.addEventListener("keydown", function(e){
+  var tag=(e.target.tagName||"").toLowerCase();
+  if(tag==="input"||tag==="select"||tag==="textarea") return;
+  var sh=sheet(), r=sel.r2, c=sel.c2, ext=e.shiftKey;
+  switch(e.key){
+    case "ArrowUp": e.preventDefault(); selectCell(r-1,c,ext); break;
+    case "ArrowDown": e.preventDefault(); selectCell(r+1,c,ext); break;
+    case "ArrowLeft": e.preventDefault(); selectCell(r,c-1,ext); break;
+    case "ArrowRight": e.preventDefault(); selectCell(r,c+1,ext); break;
+    case "Enter": e.preventDefault(); fxInput.focus(); fxInput.select(); break;
+    case "Tab": e.preventDefault(); selectCell(r, c+(e.shiftKey?-1:1), false); break;
+    case "Delete": case "Backspace":
+      e.preventDefault(); clearCells(false); break;
+    case "F2": e.preventDefault(); fxInput.focus(); fxInput.select(); break;
+    default:
+      if(e.key.length===1 && !e.ctrlKey && !e.metaKey){ fxInput.focus(); }
+  }
+});
+
+/* ================= Resize by dragging grips ================= */
+function startResize(e, grip){
+  e.preventDefault();
+  var sh=sheet();
+  var isCol=grip.hasAttribute("data-grip-col");
+  var idx=isCol? +grip.getAttribute("data-grip-col") : +grip.getAttribute("data-grip-row");
+  var startPos=isCol? e.clientX : e.clientY;
+  var startSize=isCol? (sh.colW[idx]||DEF_COLW) : (sh.rowH[idx]||DEF_ROWH);
+  pushUndo();
+  function move(ev){
+    var d=(isCol? ev.clientX : ev.clientY)-startPos;
+    var ns=startSize + d/zoom;
+    if(isCol) sh.colW[idx]=clamp(Math.round(ns), MIN_COLW, MAX_COLW);
+    else sh.rowH[idx]=clamp(Math.round(ns), MIN_ROWH, MAX_ROWH);
+    render();
+  }
+  function up(){ document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", up); }
+  document.addEventListener("pointermove", move);
+  document.addEventListener("pointerup", up);
+}
+
+/* ================= Formatting actions ================= */
+function applyToSel(fn, msg){
+  var n=selNorm(), changed=false;
+  for(var r=n.r1;r<=n.r2;r++) for(var c=n.c1;c<=n.c2;c++){
+    var cell=ensureCell(sheet(),r,c); fn(cell); changed=true;
+  }
+  if(changed){ recalc(); render(); if(msg) toast(msg); }
+}
+function withUndo(fn){ pushUndo(); fn(); }
+$("btnBold").addEventListener("click", function(){ var v=!(activeCell()&&activeCell().b); withUndo(function(){ applyToSel(function(cl){ cl.b=v; }); }); });
+$("btnItalic").addEventListener("click", function(){ var v=!(activeCell()&&activeCell().i); withUndo(function(){ applyToSel(function(cl){ cl.i=v; }); }); });
+$("btnUnder").addEventListener("click", function(){ var v=!(activeCell()&&activeCell().u); withUndo(function(){ applyToSel(function(cl){ cl.u=v; }); }); });
+$("btnStrike").addEventListener("click", function(){ var v=!(activeCell()&&activeCell().s); withUndo(function(){ applyToSel(function(cl){ cl.s=v; }); }); });
+$("btnBorder").addEventListener("click", function(){ var v=!(activeCell()&&activeCell().border); withUndo(function(){ applyToSel(function(cl){ cl.border=v; }); }); });
+$("fontSel").addEventListener("change", function(){ var f=this.value; withUndo(function(){ applyToSel(function(cl){ cl.font=f; }); }); });
+function changeSize(d){
+  withUndo(function(){ applyToSel(function(cl){ cl.size=clamp((cl.size||14)+d, 8, 72); }); });
+  syncToolbar();
+}
+$("sizePlus").addEventListener("click", function(){ changeSize(2); });
+$("sizeMinus").addEventListener("click", function(){ changeSize(-2); });
+$("fgColor").addEventListener("change", function(){ var col=this.value; withUndo(function(){ applyToSel(function(cl){ cl.color=col; }); }); });
+$("bgColor").addEventListener("change", function(){ var col=this.value; withUndo(function(){ applyToSel(function(cl){ cl.bg=col; }); }); });
+$("btnNoFill").addEventListener("click", function(){ withUndo(function(){ applyToSel(function(cl){ cl.bg=""; }); }); });
+document.querySelectorAll("[data-align]").forEach(function(b){
+  b.addEventListener("click", function(){ var a=b.getAttribute("data-align"); withUndo(function(){ applyToSel(function(cl){ cl.align=a; }); }); });
+});
+$("btnClearFmt").addEventListener("click", function(){
+  withUndo(function(){ applyToSel(function(cl){ var v=cl.v; var fresh=newCell(); fresh.v=v; for(var k in fresh) cl[k]=fresh[k]; }); });
+  toast("تم مسح التنسيق");
+});
+function clearCells(announce){
+  var n=selNorm(), any=false;
+  for(var r=n.r1;r<=n.r2;r++) for(var c=n.c1;c<=n.c2;c++){ var cl=cellAt(sheet(),r,c); if(cl&&cl.v!=="") any=true; }
+  if(!any) return;
+  pushUndo();
+  for(var r2=n.r1;r2<=n.r2;r2++) for(var c2=n.c1;c2<=n.c2;c2++){ var cl2=cellAt(sheet(),r2,c2); if(cl2) cl2.v=""; }
+  recalc(); render();
+  if(announce!==false) toast("تم مسح المحتوى");
+}
+$("btnClearCells").addEventListener("click", function(){ clearCells(true); });
+
+/* Quick color swatches (fill) */
+(function(){
+  var colors=["#fbbf24","#f59e0b","#ccfbf1","#99f6e4","#27837c","#0f766e","#f48fb1","#ce93d8","#90caf9","#ffab91","#eeeeee","#212121"];
+  var box=$("swatches");
+  colors.forEach(function(col){
+    var b=document.createElement("button");
+    b.type="button"; b.className="sw"; b.style.background=col; b.title="تعبئة "+col;
+    b.addEventListener("click", function(){ withUndo(function(){ applyToSel(function(cl){ cl.bg=col; }); }); });
+    box.appendChild(b);
+  });
+})();
+
+/* ================= Structure: rows / columns / sizes / zoom ================= */
+$("rowAdd").addEventListener("click", function(){
+  pushUndo(); var sh=sheet(); var at=selNorm().r2;
+  sh.rows++;
+  var nc={};
+  for(var k in sh.cells){ var p=k.split(","), r=+p[0], c=+p[1]; nc[(r>at? r+1:r)+","+c]=sh.cells[k]; }
+  sh.cells=nc;
+  var nh={}; for(var k2 in sh.rowH){ var r2=+k2; nh[r2>at? r2+1:r2]=sh.rowH[k2]; } sh.rowH=nh;
+  recalc(); render(); toast("تمت إضافة صف بعد الصف "+(at+1));
+});
+$("rowDel").addEventListener("click", function(){
+  var sh=sheet(); if(sh.rows<=1){ toast("لا يمكن حذف آخر صف"); return; }
+  pushUndo(); var at=selNorm().r2;
+  var nc={};
+  for(var k in sh.cells){ var p=k.split(","), r=+p[0], c=+p[1]; if(r===at) continue; nc[(r>at? r-1:r)+","+c]=sh.cells[k]; }
+  sh.cells=nc; sh.rows--;
+  var nh={}; for(var k2 in sh.rowH){ var r2=+k2; if(r2===at) continue; nh[r2>at? r2-1:r2]=sh.rowH[k2]; } sh.rowH=nh;
+  clampSel(); recalc(); render(); toast("تم حذف الصف "+(at+1));
+});
+$("colAdd").addEventListener("click", function(){
+  pushUndo(); var sh=sheet(); var at=selNorm().c2;
+  sh.cols++;
+  var nc={};
+  for(var k in sh.cells){ var p=k.split(","), r=+p[0], c=+p[1]; nc[r+","+(c>at? c+1:c)]=sh.cells[k]; }
+  sh.cells=nc;
+  var nw={}; for(var k2 in sh.colW){ var c2=+k2; nw[c2>at? c2+1:c2]=sh.colW[k2]; } sh.colW=nw;
+  recalc(); render(); toast("تمت إضافة عمود بعد "+colName(at));
+});
+$("colDel").addEventListener("click", function(){
+  var sh=sheet(); if(sh.cols<=1){ toast("لا يمكن حذف آخر عمود"); return; }
+  pushUndo(); var at=selNorm().c2;
+  var nc={};
+  for(var k in sh.cells){ var p=k.split(","), r=+p[0], c=+p[1]; if(c===at) continue; nc[r+","+(c>at? c-1:c)]=sh.cells[k]; }
+  sh.cells=nc; sh.cols--;
+  var nw={}; for(var k2 in sh.colW){ var c2=+k2; if(c2===at) continue; nw[c2>at? c2-1:c2]=sh.colW[k2]; } sh.colW=nw;
+  clampSel(); recalc(); render(); toast("تم حذف العمود "+colName(at));
+});
+$("rowHPlus").addEventListener("click", function(){ var sh=sheet(), n=selNorm(); pushUndo(); for(var r=n.r1;r<=n.r2;r++) sh.rowH[r]=clamp((sh.rowH[r]||DEF_ROWH)+6, MIN_ROWH, MAX_ROWH); render(); });
+$("rowHMinus").addEventListener("click", function(){ var sh=sheet(), n=selNorm(); pushUndo(); for(var r=n.r1;r<=n.r2;r++) sh.rowH[r]=clamp((sh.rowH[r]||DEF_ROWH)-6, MIN_ROWH, MAX_ROWH); render(); });
+$("colWPlus").addEventListener("click", function(){ var sh=sheet(), n=selNorm(); pushUndo(); for(var c=n.c1;c<=n.c2;c++) sh.colW[c]=clamp((sh.colW[c]||DEF_COLW)+14, MIN_COLW, MAX_COLW); render(); });
+$("colWMinus").addEventListener("click", function(){ var sh=sheet(), n=selNorm(); pushUndo(); for(var c=n.c1;c<=n.c2;c++) sh.colW[c]=clamp((sh.colW[c]||DEF_COLW)-14, MIN_COLW, MAX_COLW); render(); });
+$("zoomIn").addEventListener("click", function(){ zoom=clamp(Math.round((zoom+0.1)*10)/10, 0.5, 2); $("zoomVal").textContent=Math.round(zoom*100)+"%"; render(); });
+$("zoomOut").addEventListener("click", function(){ zoom=clamp(Math.round((zoom-0.1)*10)/10, 0.5, 2); $("zoomVal").textContent=Math.round(zoom*100)+"%"; render(); });
+
+/* ================= Quick formulas ================= */
+document.querySelectorAll("[data-fx]").forEach(function(b){
+  b.addEventListener("click", function(){
+    var fn=b.getAttribute("data-fx");
+    var sh=sheet(), n=selNorm();
+    var tr, tc, rangeTxt;
+    if(n.r2>n.r1 || n.c2>n.c1){
+      tr=n.r2+1; tc=n.c1;
+      rangeTxt=refName(n.r1,n.c1)+":"+refName(n.r2,n.c2);
+    } else {
+      /* use numbers above the active cell in the same column */
+      var c=sel.c2, r=sel.r2, start=r;
+      while(start-1>=0 && numericOf(start-1,c)!==null) start--;
+      if(start===r){ toast("حدّد مجموعة خلايا فيها أرقام أولاً، أو ضع المؤشر تحت أرقام في نفس العمود"); return; }
+      tr=r; tc=c; rangeTxt=refName(start,c)+":"+refName(r-1,c);
+    }
+    pushUndo();
+    if(tr>=sh.rows){ sh.rows=tr+1; }
+    if(tc>=sh.cols){ sh.cols=tc+1; }
+    ensureCell(sh,tr,tc).v="="+fn+"("+rangeTxt+")";
+    sel={r1:tr,c1:tc,r2:tr,c2:tc};
+    recalc(); render();
+    toast("تم إدخال ="+fn+"("+rangeTxt+") في "+refName(tr,tc));
+  });
+});
+
+/* ================= Undo/redo buttons ================= */
+$("btnUndo").addEventListener("click", doUndo);
+$("btnRedo").addEventListener("click", doRedo);
+
+/* ================= New / confirm pattern ================= */
+function confirmable(btn, label, action){
+  if(btn.dataset.armed){ btn.dataset.armed=""; btn.textContent=label; action(); }
+  else{
+    btn.dataset.armed="1"; btn.textContent="متأكد؟ اضغط تاني";
+    setTimeout(function(){ if(btn.dataset.armed){ btn.dataset.armed=""; btn.textContent=label; } }, 3000);
+  }
+}
+$("btnNew").addEventListener("click", function(){
+  confirmable(this, "جديد", function(){
+    sheets=[newSheet("ورقة 1", 16, 10)]; cur=0; sel={r1:0,c1:0,r2:0,c2:0}; undoStack=[]; redoStack=[];
+    recalc(); render(); toast("تم إنشاء ملف جديد فارغ");
+  });
+});
+
+/* ================= Export / Import ================= */
+function download(name, content, type){
+  var blob=new Blob([content], {type:type});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 400);
+}
+function csvEscape(v){ v=String(v==null?"":v); return /[",\n]/.test(v)? '"'+v.replace(/"/g,'""')+'"' : v; }
+function sheetToCsv(useRaw){
+  var sh=sheet(), out=[];
+  for(var r=0;r<sh.rows;r++){
+    var row=[];
+    for(var c=0;c<sh.cols;c++){
+      var cell=cellAt(sh,r,c);
+      row.push(csvEscape(useRaw? (cell? cell.v:"") : displayOf(r,c)));
+    }
+    out.push(row.join(","));
+  }
+  while(out.length && /^,*$/.test(out[out.length-1])) out.pop();
+  return out.join("\r\n");
+}
+  function docFileName(){ var v=($("docName").value||"").trim()||sheet().name; return v.replace(/[\/:*?"<>|]/g,"_"); }
+$("btnCsv").addEventListener("click", function(){
+  download(docFileName()+".csv", "\ufeff"+sheetToCsv(false), "text/csv;charset=utf-8");
+  toast("تم حفظ ملف CSV");
+});
+$("btnXls").addEventListener("click", function(){
+  var sh=sheet();
+  var html="<html xmlns:x='urn:schemas-microsoft-com:office:excel'><head><meta charset='utf-8'></head><body><table border='1'>";
+  for(var r=0;r<sh.rows;r++){
+    html+="<tr>";
+    for(var c=0;c<sh.cols;c++){
+      var cell=cellAt(sh,r,c), st="";
+      if(cell){
+        if(cell.b) st+="font-weight:bold;";
+        if(cell.i) st+="font-style:italic;";
+        if(cell.font) st+="font-family:"+cell.font+";";
+        if(cell.size) st+="font-size:"+cell.size+"pt;";
+        if(cell.color) st+="color:"+cell.color+";";
+        if(cell.bg) st+="background-color:"+cell.bg+";";
+        if(cell.align) st+="text-align:"+cell.align+";";
+      }
+      html+="<td style='"+st+"'>"+displayOf(r,c).replace(/&/g,"&amp;").replace(/</g,"&lt;")+"</td>";
+    }
+    html+="</tr>";
+  }
+  html+="</table></body></html>";
+  download(docFileName()+".xls", "\ufeff"+html, "application/vnd.ms-excel");
+  toast("تم حفظ ملف Excel");
+});
+function parseCsv(text){
+  var rows=[], row=[], cur2="", inQ=false;
+  for(var i=0;i<text.length;i++){
+    var ch=text[i];
+    if(inQ){
+      if(ch==='"'){ if(text[i+1]==='"'){ cur2+='"'; i++; } else inQ=false; }
+      else cur2+=ch;
+    } else if(ch==='"') inQ=true;
+    else if(ch===","){ row.push(cur2); cur2=""; }
+    else if(ch==="\n"){ row.push(cur2); rows.push(row); row=[]; cur2=""; }
+    else if(ch!=="\r") cur2+=ch;
+  }
+  if(cur2!==""||row.length){ row.push(cur2); rows.push(row); }
+  return rows;
+}
+$("btnImport").addEventListener("click", function(){ $("fileIn").click(); });
+$("fileIn").addEventListener("change", function(){
+  var f=this.files[0]; if(!f) return;
+  var reader=new FileReader();
+  reader.onload=function(){
+    var text=String(reader.result||"");
+    pushUndo();
+    var sh=sheet();
+    sh.cells={};
+    if(/<table/i.test(text)){
+      var doc=new DOMParser().parseFromString(text, "text/html");
+      var trs=doc.querySelectorAll("tr");
+      sh.rows=Math.max(trs.length, 8); sh.cols=10;
+      trs.forEach(function(tr, r){
+        var tds=tr.querySelectorAll("td,th");
+        sh.cols=Math.max(sh.cols, tds.length);
+        tds.forEach(function(td, c){ var v=td.textContent.trim(); if(v) ensureCell(sh,r,c).v=v; });
+      });
+    } else {
+      var rows=parseCsv(text.replace(/^\ufeff/,""));
+      sh.rows=Math.max(rows.length, 8); sh.cols=10;
+      rows.forEach(function(row, r){ sh.cols=Math.max(sh.cols, row.length); row.forEach(function(v, c){ if(v!=="") ensureCell(sh,r,c).v=v; }); });
+    }
+    sel={r1:0,c1:0,r2:0,c2:0};
+    recalc(); render(); toast("تم فتح الملف: "+f.name);
+    $("fileIn").value="";
+  };
+  reader.readAsText(f);
+});
+
+/* ================= Code modal ================= */
+function fullCode(){
+  return "<!doctype html>\n"+document.documentElement.outerHTML;
+}
+function openCode(){ $("codeBox").value=fullCode(); $("codeOverlay").classList.add("open"); }
+$("btnCode").addEventListener("click", openCode);
+$("btnCode2").addEventListener("click", openCode);
+$("codeClose").addEventListener("click", function(){ $("codeOverlay").classList.remove("open"); });
+$("codeOverlay").addEventListener("click", function(e){ if(e.target===this) this.classList.remove("open"); });
+$("codeCopy").addEventListener("click", function(){
+  var box=$("codeBox"); box.select(); box.setSelectionRange(0, box.value.length);
+  function ok(){ toast("تم نسخ الكود كله — الصقه في ملف واحفظه باسم excel.html"); }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(box.value).then(ok, function(){ document.execCommand("copy"); ok(); });
+  } else { document.execCommand("copy"); ok(); }
+});
+$("codeDownload").addEventListener("click", function(){
+  download("excel-mobile.html", fullCode(), "text/html;charset=utf-8");
+  toast("تم تنزيل الكود كملف HTML");
+});
+
+
+/* ================= Number format / sort / find / copy-paste ================= */
+$("numFmt").addEventListener("change", function(){
+  var f=this.value;
+  withUndo(function(){ applyToSel(function(cl){ cl.fmt=f; }); });
+});
+function sortSelection(dir){
+  var n=selNorm(), sh=sheet();
+  if(n.r2<=n.r1){ toast("حدّد نطاقاً من صفين أو أكثر أولاً ثم اضغط فرز"); return; }
+  pushUndo();
+  var rows=[];
+  for(var r=n.r1;r<=n.r2;r++){
+    var seg=[];
+    for(var c=n.c1;c<=n.c2;c++){ var cl=cellAt(sh,r,c); seg.push(cl? JSON.parse(JSON.stringify(cl)) : null); }
+    rows.push({seg:seg, key:numericOf(r,n.c1), txt:displayOf(r,n.c1)});
+  }
+  rows.sort(function(a,b){
+    if(a.key!==null && b.key!==null) return (a.key-b.key)*dir;
+    if(a.key!==null) return -dir;
+    if(b.key!==null) return dir;
+    return a.txt.localeCompare(b.txt,"ar")*dir;
+  });
+  rows.forEach(function(row,i){
+    var r=n.r1+i;
+    row.seg.forEach(function(cl,j){
+      var c=n.c1+j, k=r+","+c;
+      if(cl) sh.cells[k]=cl; else delete sh.cells[k];
+    });
+  });
+  recalc(); render();
+  toast(dir>0? "تم الفرز تصاعدياً" : "تم الفرز تنازلياً");
+}
+$("sortAsc").addEventListener("click", function(){ sortSelection(1); });
+$("sortDesc").addEventListener("click", function(){ sortSelection(-1); });
+$("miSortAsc").addEventListener("click", function(){ sortSelection(1); });
+$("miSortDesc").addEventListener("click", function(){ sortSelection(-1); });
+
+var findPos=-1;
+function findNext(){
+  var q=$("findInput").value.trim().toLowerCase();
+  if(!q){ toast("اكتب كلمة للبحث عنها في الجدول"); return; }
+  var sh=sheet(), hits=[];
+  for(var r=0;r<sh.rows;r++) for(var c=0;c<sh.cols;c++){
+    var cell=cellAt(sh,r,c); if(!cell||cell.v==="") continue;
+    if(String(cell.v).toLowerCase().indexOf(q)>=0 || displayOf(r,c).toLowerCase().indexOf(q)>=0) hits.push({r:r,c:c});
+  }
+  if(!hits.length){ toast("لا توجد نتائج لـ «"+$("findInput").value.trim()+"»"); findPos=-1; return; }
+  findPos=(findPos+1)%hits.length;
+  var h=hits[findPos];
+  selectCell(h.r,h.c,false);
+  var td=grid.querySelector("td[data-r='"+h.r+"'][data-c='"+h.c+"']");
+  if(td) td.scrollIntoView({block:"nearest",inline:"nearest"});
+  toast("نتيجة "+(findPos+1)+" من "+hits.length+" — "+refName(h.r,h.c));
+}
+$("btnFind").addEventListener("click", findNext);
+$("findInput").addEventListener("keydown", function(e){ if(e.key==="Enter"){ e.preventDefault(); findNext(); } });
+$("findInput").addEventListener("input", function(){ findPos=-1; });
+
+var clipData=null;
+function copySelection(){
+  var n=selNorm(), sh=sheet(), data=[];
+  for(var r=n.r1;r<=n.r2;r++){
+    var row=[];
+    for(var c=n.c1;c<=n.c2;c++){ var cl=cellAt(sh,r,c); row.push(cl? JSON.parse(JSON.stringify(cl)) : null); }
+    data.push(row);
+  }
+  clipData=data;
+  toast("تم نسخ "+data.length+"×"+(data[0]?data[0].length:0)+" خلية");
+}
+function pasteSelection(){
+  if(!clipData){ toast("لا يوجد شيء منسوخ بعد"); return; }
+  pushUndo();
+  var sh=sheet(), r0=sel.r2, c0=sel.c2;
+  sh.rows=Math.max(sh.rows, r0+clipData.length);
+  sh.cols=Math.max(sh.cols, c0+(clipData[0]?clipData[0].length:0));
+  clipData.forEach(function(row,i){
+    row.forEach(function(cl,j){
+      var k=(r0+i)+","+(c0+j);
+      if(cl) sh.cells[k]=JSON.parse(JSON.stringify(cl)); else delete sh.cells[k];
+    });
+  });
+  sel={r1:r0,c1:c0,r2:r0+clipData.length-1,c2:c0+(clipData[0]?clipData[0].length-1:0)};
+  recalc(); render(); toast("تم اللصق في "+refName(r0,c0));
+}
+$("miCopy").addEventListener("click", copySelection);
+$("miPaste").addEventListener("click", pasteSelection);
+document.addEventListener("keydown", function(e){
+  var tag=(e.target.tagName||"").toLowerCase();
+  if(tag==="input"||tag==="select"||tag==="textarea") return;
+  if((e.ctrlKey||e.metaKey) && (e.key==="c"||e.key==="C")){ e.preventDefault(); copySelection(); }
+  if((e.ctrlKey||e.metaKey) && (e.key==="v"||e.key==="V")){ e.preventDefault(); pasteSelection(); }
+  if((e.ctrlKey||e.metaKey) && (e.key==="z"||e.key==="Z")){ e.preventDefault(); doUndo(); }
+  if((e.ctrlKey||e.metaKey) && (e.key==="y"||e.key==="Y")){ e.preventDefault(); doRedo(); }
+});
+
+/* ================= Menus ================= */
+function closeMenus(){
+  document.querySelectorAll(".menu-panel.open").forEach(function(p){ p.classList.remove("open"); });
+  document.querySelectorAll(".menu-btn.open").forEach(function(b){ b.classList.remove("open"); });
+}
+document.querySelectorAll(".menu-btn").forEach(function(btn){
+  btn.addEventListener("click", function(e){
+    e.stopPropagation();
+    var panel=$(btn.getAttribute("data-menu"));
+    var wasOpen=panel.classList.contains("open");
+    closeMenus();
+    if(!wasOpen){
+      var rect=btn.getBoundingClientRect();
+      panel.style.top=(rect.bottom+4)+"px";
+      panel.style.left=clamp(rect.left, 8, Math.max(8, window.innerWidth-240))+"px";
+      panel.classList.add("open"); btn.classList.add("open");
+    }
+  });
+});
+document.querySelectorAll(".menu-panel").forEach(function(panel){
+  panel.addEventListener("click", function(e){
+    if(e.target.closest("button") && !e.target.closest("#btnNew")) closeMenus();
+    else if(e.target.closest("#btnNew") && !$("btnNew").dataset.armed) closeMenus();
+  });
+});
+document.addEventListener("click", function(e){ if(!e.target.closest(".menu-wrap")) closeMenus(); });
+document.querySelectorAll("[data-proxy]").forEach(function(b){
+  b.addEventListener("click", function(){ $(b.getAttribute("data-proxy")).click(); });
+});
+document.querySelectorAll("[data-fxmenu]").forEach(function(b){
+  b.addEventListener("click", function(){
+    var target=document.querySelector("[data-fx='"+b.getAttribute("data-fxmenu")+"']");
+    if(target) target.click();
+  });
+});
+
+/* ================= Scientific calculator ================= */
+var calcDeg=true, calcMem=0, calcHist=[], calcJustEq=false;
+var calcPanel=$("calcPanel"), calcExpr=$("calcExpr"), calcPreview=$("calcPreview");
+function toggleCalc(open){
+  var willOpen = typeof open==="boolean"? open : !calcPanel.classList.contains("open");
+  calcPanel.classList.toggle("open", willOpen);
+  calcPanel.setAttribute("aria-hidden", willOpen? "false":"true");
+  $("btnCalc").setAttribute("aria-expanded", willOpen? "true":"false");
+  if(willOpen){ updateFxBar(); calcUpdate(); }
+}
+$("btnCalc").addEventListener("click", function(){ toggleCalc(); });
+$("miCalc").addEventListener("click", function(){ toggleCalc(true); });
+$("calcClose").addEventListener("click", function(){ toggleCalc(false); });
+
+function calcTokenize(s){
+  var toks=[], i=0;
+  s=s.replace(/×/g,"*").replace(/÷/g,"/").replace(/−/g,"-").replace(/π/g,"pi").replace(/√/g,"sqrt");
+  while(i<s.length){
+    var ch=s[i];
+    if(ch===" "||ch==="\t"){ i++; continue; }
+    if(/[0-9.]/.test(ch)){ var num=""; while(i<s.length&&/[0-9.]/.test(s[i])) num+=s[i++]; toks.push({t:"num",v:parseFloat(num)}); continue; }
+    if(/[A-Za-z]/.test(ch)){ var id=""; while(i<s.length&&/[A-Za-z]/.test(s[i])) id+=s[i++]; toks.push({t:"id",v:id.toLowerCase()}); continue; }
+    if("+-*/^%!(),".indexOf(ch)>=0){ toks.push({t:ch}); i++; continue; }
+    throw new Error("رمز غير معروف: "+ch);
+  }
+  return toks;
+}
+function calcEval(src){
+  var toks=calcTokenize(src), pos=0;
+  function peek(){ return toks[pos]; }
+  function next(){ return toks[pos++]; }
+  function expect(t){ var tk=next(); if(!tk||tk.t!==t) throw new Error("قوس ناقص"); }
+  function fact(n){ n=Math.round(n); if(n<0||n>170) throw new Error("مضروب غير صالح"); var r=1; for(var i=2;i<=n;i++) r*=i; return r; }
+  function parseExpr(){
+    var v=parseTerm();
+    while(peek()&&(peek().t==="+"||peek().t==="-")){ var op=next().t; var rhs=parseTerm(); v=op==="+"? v+rhs : v-rhs; }
+    return v;
+  }
+  function parseTerm(){
+    var v=parseFactor();
+    while(peek()){
+      if(peek().t==="*"||peek().t==="/"){ var op=next().t; var rhs=parseFactor(); v=op==="*"? v*rhs : v/rhs; }
+      else if(peek().t==="num"||peek().t==="id"||peek().t==="("){ v=v*parseFactor(); } /* implicit × */
+      else break;
+    }
+    return v;
+  }
+  function parseFactor(){
+    var v=parseUnary();
+    if(peek()&&peek().t==="^"){ next(); v=Math.pow(v,parseFactor()); }
+    return v;
+  }
+  function parseUnary(){
+    if(peek()&&peek().t==="-"){ next(); return -parseUnary(); }
+    if(peek()&&peek().t==="+"){ next(); return parseUnary(); }
+    return parsePostfix();
+  }
+  function parsePostfix(){
+    var v=parsePrimary();
+    while(peek()&&(peek().t==="!"||peek().t==="%")){
+      var op=next().t;
+      v = op==="!"? fact(v) : v/100;
+    }
+    return v;
+  }
+  function trig(fn,x){ return fn(calcDeg? x*Math.PI/180 : x); }
+  function atrig(fn,x){ var v=fn(x); return calcDeg? v*180/Math.PI : v; }
+  function parsePrimary(){
+    var tk=next();
+    if(!tk) throw new Error("تعبير ناقص");
+    if(tk.t==="num") return tk.v;
+    if(tk.t==="("){ var v=parseExpr(); expect(")"); return v; }
+    if(tk.t==="id"){
+      if(tk.v==="pi") return Math.PI;
+      if(tk.v==="e") return Math.E;
+      expect("(");
+      var args=[parseExpr()];
+      while(peek()&&peek().t===","){ next(); args.push(parseExpr()); }
+      expect(")");
+      var x=args[0];
+      switch(tk.v){
+        case "sin": return trig(Math.sin,x);
+        case "cos": return trig(Math.cos,x);
+        case "tan": return trig(Math.tan,x);
+        case "asin": return atrig(Math.asin,x);
+        case "acos": return atrig(Math.acos,x);
+        case "atan": return atrig(Math.atan,x);
+        case "ln": return Math.log(x);
+        case "log": return args.length>1? Math.log(x)/Math.log(args[1]) : Math.log10(x);
+        case "sqrt": return Math.sqrt(x);
+        case "abs": return Math.abs(x);
+        case "mod": return x % (args[1]||1);
+        case "round": return Math.round(x);
+        case "exp": return Math.exp(x);
+      }
+      throw new Error("دالة غير معروفة: "+tk.v);
+    }
+    throw new Error("تعبير غير صالح");
+  }
+  var result=parseExpr();
+  if(pos<toks.length) throw new Error("تعبير غير مكتمل");
+  if(typeof result!=="number"||!isFinite(result)) throw new Error("نتيجة غير صالحة");
+  return result;
+}
+function calcFmt(n){
+  if(Math.abs(n-Math.round(n))<1e-10) return String(Math.round(n));
+  return String(Math.round(n*1e10)/1e10);
+}
+function calcResult(){
+  var src=calcExpr.value.trim();
+  if(!src) return null;
+  return calcEval(src);
+}
+function calcUpdate(){
+  var src=calcExpr.value.trim();
+  if(!src){ calcPreview.textContent=""; calcPreview.classList.remove("err"); return; }
+  try{ calcPreview.textContent="= "+calcFmt(calcEval(src)); calcPreview.classList.remove("err"); }
+  catch(e){ calcPreview.textContent="…"; calcPreview.classList.add("err"); }
+}
+calcExpr.addEventListener("input", function(){ calcJustEq=false; calcUpdate(); });
+calcExpr.addEventListener("keydown", function(e){
+  if(e.key==="Enter"){ e.preventDefault(); calcEquals(); }
+  e.stopPropagation();
+});
+function calcInsertText(txt){
+  if(calcJustEq && /^[0-9.πe(]/.test(txt) && !/^[+\-×÷^%!]/.test(txt)){ calcExpr.value=""; }
+  calcJustEq=false;
+  var start=calcExpr.selectionStart, end=calcExpr.selectionEnd;
+  if(typeof start!=="number"){ calcExpr.value+=txt; }
+  else{
+    calcExpr.value=calcExpr.value.slice(0,start)+txt+calcExpr.value.slice(end);
+    var p=start+txt.length;
+    try{ calcExpr.setSelectionRange(p,p); }catch(e){}
+  }
+  calcUpdate();
+}
+function renderCalcHist(){
+  var box=$("calcHistory"); box.innerHTML="";
+  calcHist.slice(0,8).forEach(function(h){
+    var b=document.createElement("button");
+    b.type="button"; b.className="hist-item";
+    b.innerHTML="<span></span><b></b>";
+    b.children[0].textContent=h.expr;
+    b.children[1].textContent="= "+h.result;
+    b.addEventListener("click", function(){ calcExpr.value=h.expr; calcJustEq=false; calcUpdate(); });
+    box.appendChild(b);
+  });
+}
+function calcEquals(){
+  var src=calcExpr.value.trim();
+  if(!src) return null;
+  try{
+    var r=calcEval(src), rs=calcFmt(r);
+    calcHist.unshift({expr:src, result:rs});
+    if(calcHist.length>30) calcHist.pop();
+    renderCalcHist();
+    calcExpr.value=rs; calcJustEq=true;
+    calcPreview.textContent=src+" =";
+    calcPreview.classList.remove("err");
+    return r;
+  }catch(e){
+    calcPreview.textContent="خطأ: "+e.message;
+    calcPreview.classList.add("err");
+    return null;
+  }
+}
+var sciKeys=[
+  ["sin","sin("],["cos","cos("],["tan","tan("],["π","π"],["e","e"],
+  ["ln","ln("],["log","log("],["√","√("],["x²","^2"],["xʸ","^"],
+  ["sin⁻¹","asin("],["cos⁻¹","acos("],["tan⁻¹","atan("],["x!","!"],["1/x","1/("],
+  ["|x|","abs("],["mod","mod("],[",",","],["(", "("],[")",")"],
+  ["10ˣ","10^("],["eˣ","exp("],["round","round("],["x³","^3"]
+];
+var sciBox=$("calcSci");
+var degBtn=document.createElement("button");
+degBtn.type="button"; degBtn.className="ck sci on"; degBtn.textContent="DEG";
+degBtn.title="التبديل بين الدرجات والراديان";
+degBtn.addEventListener("click", function(){
+  calcDeg=!calcDeg;
+  degBtn.textContent=calcDeg? "DEG":"RAD";
+  degBtn.classList.toggle("on", calcDeg);
+  calcUpdate();
+  toast(calcDeg? "الزوايا بالدرجات DEG" : "الزوايا بالراديان RAD");
+});
+sciKeys.forEach(function(k,idx){
+  if(idx===15) sciBox.appendChild(degBtn);
+  var b=document.createElement("button");
+  b.type="button"; b.className="ck sci"; b.textContent=k[0]; b.setAttribute("aria-label",k[0]);
+  b.addEventListener("click", function(){ calcInsertText(k[1]); });
+  sciBox.appendChild(b);
+});
+var mainKeys=[
+  ["C","clear","danger"],["⌫","back",""],["%","%","op"],["÷","÷","op"],
+  ["7","7",""],["8","8",""],["9","9",""],["×","×","op"],
+  ["4","4",""],["5","5",""],["6","6",""],["−","−","op"],
+  ["1","1",""],["2","2",""],["3","3",""],["+","+","op"],
+  ["±","neg",""],["0","0",""],[".",".",""],["=","eq","eq"]
+];
+var keysBox=$("calcKeys");
+mainKeys.forEach(function(k){
+  var b=document.createElement("button");
+  b.type="button"; b.className="ck"+(k[2]?" "+k[2]:""); b.textContent=k[0]; b.setAttribute("aria-label",k[0]);
+  b.addEventListener("click", function(){
+    if(k[1]==="clear"){ calcExpr.value=""; calcJustEq=false; calcUpdate(); }
+    else if(k[1]==="back"){ calcExpr.value=calcExpr.value.slice(0,-1); calcJustEq=false; calcUpdate(); }
+    else if(k[1]==="neg"){
+      var v=calcExpr.value.trim();
+      calcExpr.value = v.charAt(0)==="-"? v.slice(1) : (v? "-("+v+")" : "-");
+      calcJustEq=false; calcUpdate();
+    }
+    else if(k[1]==="eq"){ calcEquals(); }
+    else calcInsertText(k[1]);
+  });
+  keysBox.appendChild(b);
+});
+document.querySelectorAll("[data-mem]").forEach(function(b){
+  b.addEventListener("click", function(){
+    var act=b.getAttribute("data-mem");
+    function current(){ try{ return calcResult(); }catch(e){ return null; } }
+    if(act==="mc"){ calcMem=0; }
+    else if(act==="mr"){ calcInsertText(calcFmt(calcMem)); }
+    else{
+      var v=current();
+      if(v===null){ toast("اكتب تعبيراً صحيحاً أولاً"); return; }
+      if(act==="mplus") calcMem+=v;
+      else if(act==="mminus") calcMem-=v;
+      else if(act==="ms") calcMem=v;
+    }
+    $("calcMemInd").textContent=calcMem? "M="+calcFmt(calcMem) : "";
+    if(act!=="mr") toast(act==="mc"? "تم مسح الذاكرة" : "الذاكرة M = "+calcFmt(calcMem));
+  });
+});
+function calcNeedResult(){
+  try{
+    var r=calcResult();
+    if(r===null){ toast("اكتب عملية في الآلة الحاسبة أولاً"); return null; }
+    return r;
+  }catch(e){ toast("التعبير غير صحيح: "+e.message); return null; }
+}
+$("calcInsert").addEventListener("click", function(){
+  var r=calcNeedResult(); if(r===null) return;
+  pushUndo();
+  ensureCell(sheet(), sel.r2, sel.c2).v=calcFmt(r);
+  recalc(); render();
+  toast("تم إدراج "+calcFmt(r)+" في "+refName(sel.r2,sel.c2));
+});
+function calcToFormula(src){
+  if(!calcDeg) return src;
+  var out="", depth=0, stack=[], i=0;
+  while(i<src.length){
+    var m=/^(asin|acos|atan|sin|cos|tan)\s*\(/i.exec(src.slice(i));
+    if(m){
+      var fn=m[1].toUpperCase(), inverse=fn.charAt(0)==="A";
+      out += inverse? "DEGREES("+fn+"(" : fn+"(RADIANS(";
+      depth++; stack.push(depth); i+=m[0].length; continue;
+    }
+    var ch=src[i];
+    if(ch==="("){ depth++; out+=ch; }
+    else if(ch===")"){
+      if(stack.length && stack[stack.length-1]===depth){ out+="))"; stack.pop(); }
+      else out+=")";
+      depth--;
+    }
+    else out+=ch;
+    i++;
+  }
+  return out;
+}
+$("calcInsertFx").addEventListener("click", function(){
+  var src=calcExpr.value.trim();
+  if(!src){ toast("اكتب عملية في الآلة الحاسبة أولاً"); return; }
+  if(src.indexOf("%")>=0){
+    var r=calcNeedResult(); if(r===null) return;
+    pushUndo(); ensureCell(sheet(), sel.r2, sel.c2).v=calcFmt(r); recalc(); render();
+    toast("أُدرجت النتيجة كقيمة في "+refName(sel.r2,sel.c2)+" (علامة % تُحسب كنسبة في الآلة)");
+    return;
+  }
+  var fx="="+calcToFormula(src).replace(/×/g,"*").replace(/÷/g,"/").replace(/−/g,"-")
+    .replace(/π/g,"PI()").replace(/√\(/g,"SQRT(")
+    .replace(/\bln\(/gi,"LN(").replace(/\blog\(/gi,"LOG(")
+    .replace(/\babs\(/gi,"ABS(").replace(/\bexp\(/gi,"EXP(").replace(/\bround\(/gi,"ROUND(").replace(/\bmod\(/gi,"MOD(")
+    .replace(/\bsin\(/gi,"SIN(").replace(/\bcos\(/gi,"COS(").replace(/\btan\(/gi,"TAN(")
+    .replace(/\basin\(/gi,"ASIN(").replace(/\bacos\(/gi,"ACOS(").replace(/\batan\(/gi,"ATAN(");
+  pushUndo();
+  ensureCell(sheet(), sel.r2, sel.c2).v=fx;
+  recalc(); render();
+  toast("تم إدراج الصيغة "+fx+" في "+refName(sel.r2,sel.c2));
+});
+$("calcCopy").addEventListener("click", function(){
+  var r=calcNeedResult(); if(r===null) return;
+  var txt=calcFmt(r);
+  function ok(){ toast("تم نسخ النتيجة: "+txt); }
+  if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok,function(){ toast(txt); });
+  else toast(txt);
+});
+function calcAppendValue(v, label){
+  if(v===null||v===undefined){ toast(label); return; }
+  var cur=calcExpr.value.trim();
+  if(!cur||calcJustEq){ calcExpr.value=calcFmt(v); calcJustEq=false; }
+  else calcInsertText("+"+calcFmt(v));
+  calcUpdate();
+}
+$("calcFromCell").addEventListener("click", function(){
+  calcAppendValue(numericOf(sel.r2,sel.c2), "الخلية "+refName(sel.r2,sel.c2)+" لا تحتوي رقماً");
+});
+function selStats(){
+  var n=selNorm(), sum=0, cnt=0;
+  for(var r=n.r1;r<=n.r2;r++) for(var c=n.c1;c<=n.c2;c++){
+    var v=numericOf(r,c);
+    if(v!==null){ sum+=v; cnt++; }
+  }
+  return {sum:sum, cnt:cnt};
+}
+$("calcSumSel").addEventListener("click", function(){
+  var st=selStats();
+  calcAppendValue(st.cnt? st.sum : null, "حدّد خلايا فيها أرقام أولاً");
+});
+$("calcAvgSel").addEventListener("click", function(){
+  var st=selStats();
+  calcAppendValue(st.cnt? st.sum/st.cnt : null, "حدّد خلايا فيها أرقام أولاً");
+});
+$("calcClearHist").addEventListener("click", function(){
+  calcHist=[]; renderCalcHist(); toast("تم مسح سجل العمليات");
+});
+
+
+/* ================= Theme toggle ================= */
+var THEME_KEY="ksl-mwbyl-theme-v1";
+function applyTheme(theme, persist){
+  theme=(theme==="dark") ? "dark" : "light";
+  document.documentElement.dataset.theme=theme;
+  var isDark=(theme==="dark");
+  var btn=$("btnTheme");
+  btn.setAttribute("aria-pressed", isDark ? "true" : "false");
+  btn.setAttribute("aria-label", isDark ? "التبديل إلى الوضع النهاري" : "التبديل إلى الوضع الليلي");
+  btn.title=isDark ? "الوضع النهاري" : "الوضع الليلي";
+  $("themeLabel").textContent=isDark ? "نهاري" : "ليلي";
+  var themeMeta=document.querySelector('meta[name="theme-color"]');
+  if(themeMeta) themeMeta.setAttribute("content", isDark ? "#0b1220" : "#27837c");
+  if(persist){ try{ localStorage.setItem(THEME_KEY, theme); }catch(e){} }
+}
+applyTheme(document.documentElement.dataset.theme, false);
+$("btnTheme").addEventListener("click", function(){
+  applyTheme(document.documentElement.dataset.theme==="dark" ? "light" : "dark", true);
+});
+
+/* ================= Autosave (added) ================= */
+var AUTOSAVE_KEY="ksl-mwbyl-autosave-v1", autosaveTimer=null, autosaveRestored=false;
+function autosaveNow(){
+  try{ localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({sheets:sheets, cur:cur, docName:$("docName").value, savedAt:Date.now()})); }catch(e){}
+}
+function autosaveSoon(){ clearTimeout(autosaveTimer); autosaveTimer=setTimeout(autosaveNow,400); }
+(function autosaveRestore(){
+  try{
+    var raw=localStorage.getItem(AUTOSAVE_KEY); if(!raw) return;
+    var data=JSON.parse(raw);
+    if(data && Array.isArray(data.sheets) && data.sheets.length && data.sheets[0] && data.sheets[0].cells){
+      sheets=data.sheets; cur=Math.min(Math.max(data.cur||0,0), sheets.length-1);
+      if(data.docName) $("docName").value=data.docName;
+      autosaveRestored=true;
+    }
+  }catch(e){}
+})();
+var _recalcBeforeAutosave=recalc;
+recalc=function(){ _recalcBeforeAutosave(); autosaveSoon(); };
+$("docName").addEventListener("input", autosaveSoon);
+window.addEventListener("beforeunload", autosaveNow);
+document.addEventListener("visibilitychange", function(){ if(document.hidden) autosaveNow(); });
+
+/* ================= Init ================= */
+recalc();
+render();
+if(autosaveRestored) toast("رجّعنا آخر شغل محفوظ تلقائيًا");
+</script>
+</body>
+</html>
